@@ -1,29 +1,29 @@
 {
- "hoy": "2026-11-27",
+ "hoy": "2026-11-30",
  "corteLibro": "2026-11-10",
- "expedientes": 299,
- "saldo": 14363961.25,
- "proveedores": 57,
+ "expedientes": 335,
+ "saldo": 14828735.82,
+ "proveedores": 61,
  "semaforo": {
-  "r": 200,
-  "w": 72,
+  "r": 212,
+  "w": 93,
   "g": 2,
-  "a": 16,
-  "v": 9
+  "v": 20,
+  "a": 8
  },
  "etapas": {
-  "2": 276,
+  "2": 312,
   "4": 20,
   "5": 1,
   "6": 2
  },
  "verificacion": {
-  "n": 72,
-  "saldo": 3534407.58
+  "n": 93,
+  "saldo": 4113593.25
  },
- "top5pct": 66.4,
- "cumplimientoATiempo": 74.0,
- "notasVencidas": 2964,
+ "top5pct": 65.9,
+ "cumplimientoATiempo": 73.1,
+ "notasVencidas": 3000,
  "hitosRegistrados": 0,
  "siscomp": {
   "cerrar": 85,
