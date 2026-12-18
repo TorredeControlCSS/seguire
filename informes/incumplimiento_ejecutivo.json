@@ -1,12 +1,12 @@
 {
- "hoy": "2026-12-17",
+ "hoy": "2026-12-18",
  "corteLibro": "2026-11-10",
  "expedientes": 335,
  "saldo": 14828735.82,
  "proveedores": 61,
  "semaforo": {
-  "r": 236,
-  "w": 97,
+  "r": 230,
+  "w": 103,
   "g": 2
  },
  "etapas": {
@@ -16,8 +16,8 @@
   "6": 2
  },
  "verificacion": {
-  "n": 97,
-  "saldo": 4276949.61
+  "n": 103,
+  "saldo": 4602806.97
  },
  "top5pct": 65.9,
  "cumplimientoATiempo": 73.1,
