@@ -152,8 +152,16 @@ function acciones(){
       if(!m[PREV[k]]&&USR.rol!=='SUPERVISOR')return;
       const nm=nomH(k);
       btns.push(`<button class="bx" data-k="${k}" data-p="${pt.punto}">${nm} · ${NOMBRE_PUNTO[pt.punto]||pt.punto}</button>`);});});
-  el('acc').innerHTML=btns.length?btns.join(''):'<span class="nota">No hay hitos pendientes para su unidad en esta solicitud.</span>';
-  el('acc').querySelectorAll('button').forEach(b=>b.onclick=()=>abrir(b.dataset.k,b.dataset.p));
+  el('acc').innerHTML=(btns.length?btns.join(''):'<span class="nota">No hay hitos pendientes para su unidad en esta solicitud.</span>')
+    +(USR.rol==='SUPERVISOR'&&SOL?'<button class="bx" id="anSol" style="border-color:var(--rjt);color:var(--rjt)">Anular la solicitud emitida</button>':'');
+  el('acc').querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>abrir(b.dataset.k,b.dataset.p));
+  const an=el('anSol');if(an)an.onclick=async()=>{
+    const mot=prompt('Motivo de la anulación de la solicitud '+S+', entrega '+E+' (queda en la bitácora):');if(!mot||mot.trim().length<5)return;
+    an.disabled=true;aviso('Anulando…');
+    let r;try{r=await post('regAnularSolicitud',{pin:USR.pin,folio:S,entrega:E,motivo:mot.trim()});}catch(e){r={success:false,error:'Sin conexión'};}
+    an.disabled=false;
+    if(r.success){aviso('Solicitud anulada. El folio y la entrega se pueden volver a emitir.');SOL=null;EV=EV.filter(o=>o.HITO!=='EMITIDA');pintar();}
+    else aviso('No se anuló: '+(r.error||'error')+'.',true);};
 }
 
 /* Sesión de la jornada (12 h) en este equipo, como en Trazabilidad: no se pide la clave en cada QR. */

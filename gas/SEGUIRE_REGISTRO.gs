@@ -89,6 +89,7 @@ function regPost_(payload) {
     if (a === 'regEmitir') return regEmitir_(d);
     if (a === 'regHito') return regHito_(d);
     if (a === 'regAnular') return regAnular_(d);
+    if (a === 'regAnularSolicitud') return regAnularSolicitud_(d);
     return { success: false, error: 'Acción de SEGUIRE no reconocida.' };
   } catch (err) { return { success: false, error: 'Error interno: ' + String(err && err.message || err) }; }
 }
@@ -312,6 +313,32 @@ function regAnular_(d) {
     return { success: true };
   }
   return { success: false, error: 'Evento no encontrado.' };
+}
+
+/* Anula una solicitud emitida por error (solo supervisor, con motivo). La fila queda con ESTADO ANULADA
+   y sus hitos «Solicitud emitida» quedan anulados con el mismo motivo: el folio y la entrega se pueden volver a emitir. */
+function regAnularSolicitud_(d) {
+  var r = regAutenticar_(d.pin); if (r.error) return { success: false, error: r.error };
+  if (r.usuario.rol !== 'SUPERVISOR') return { success: false, error: 'Solo un supervisor anula.' };
+  var folio = String(d.folio || ''), entrega = String(d.entrega || ''), motivo = String(d.motivo || '').trim();
+  if (motivo.length < 5) return { success: false, error: 'Escriba el motivo de la anulación.' };
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    var ss = regHoja_('REG_SOLICITUDES', REG_COLS_SOL), v = ss.getDataRange().getValues(), c = regIdx_(v[0]), n = 0;
+    for (var i = 1; i < v.length; i++) {
+      if (String(v[i][c.FOLIO]) === folio && String(v[i][c.ENTREGA]) === entrega && String(v[i][c.ESTADO]) !== 'ANULADA') { ss.getRange(i + 1, c.ESTADO + 1).setValue('ANULADA'); n++; }
+    }
+    if (!n) return { success: false, error: 'No hay una solicitud vigente ' + folio + ', entrega ' + entrega + '.' };
+    var sb = regHoja_('REG_BITACORA', REG_COLS_BIT), vb = sb.getDataRange().getValues(), cb = regIdx_(vb[0]);
+    for (var j = 1; j < vb.length; j++) {
+      if (String(vb[j][cb.FOLIO]) === folio && String(vb[j][cb.ENTREGA]) === entrega && vb[j][cb.HITO] === 'EMITIDA' && vb[j][cb.ESTADO] !== 'ANULADO') {
+        sb.getRange(j + 1, cb.ESTADO + 1).setValue('ANULADO'); sb.getRange(j + 1, cb.ANULADO_POR + 1).setValue(r.usuario.nombre);
+        sb.getRange(j + 1, cb.ANULADO_TS + 1).setValue(new Date()); sb.getRange(j + 1, cb.ANULADO_MOTIVO + 1).setValue('Solicitud anulada: ' + motivo.slice(0, 280));
+      }
+    }
+  } finally { lock.releaseLock(); }
+  regAgendarPublicacion_();
+  return { success: true };
 }
 
 /* ------------------------------ publicación a GitHub ------------------------------ */
