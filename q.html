@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SEGUIRE · Seguimiento de la solicitud</title>
+<link rel="icon" href="favicon.ico">
+<style>
+:root{--az:#0C447C;--az2:#1E5A9E;--bg:#ececec;--bd:#a8a8a8;--tx:#1c1c1c;--tx2:#3a3a3a;--tx3:#555;--pn:#fff;
+  --okt:#1d5a27;--okb:#e3f2e4;--amt:#7a4a00;--amb:#fdf0d8;--rjt:#9b1c1c;--rjb:#fbe3e3;--azb:#e3ecf6;--grb:#eeeeee;--ln:#d9d9d9;--mono:Consolas,'Courier New',monospace}
+:root[data-theme="dark"]{--bg:#12181f;--bd:#3a4654;--tx:#e8edf2;--tx2:#c6cfd8;--tx3:#a9b4bf;--pn:#1b232c;--okt:#9fd8a8;--okb:#1f3524;--amt:#f2c879;--amb:#3a2f17;--rjt:#f3a6a0;--rjb:#3e2222;--azb:#1d2d40;--grb:#26303a;--ln:#2e3a46;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:'Segoe UI',Tahoma,Arial,sans-serif;color:var(--tx);font-size:15px}
+header{background:var(--az);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px}
+header img{width:40px;height:40px}
+header h1{margin:0;font-size:18px}header div.s{font-size:12px;opacity:.9}
+.hb{margin-left:auto;min-height:32px;min-width:34px;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.7);border-radius:16px;cursor:pointer;font-size:14px;padding:0 10px}
+main{max-width:860px;margin:0 auto;padding:12px 14px 30px;display:flex;flex-direction:column;gap:10px}
+.pn{background:var(--pn);border:1px solid var(--bd);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.pn h2{margin:0;font-size:16px;color:var(--az2)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}.kv b{color:var(--tx3);font-weight:600}
+.mono{font-family:var(--mono)}
+.pt{border-radius:10px;background:var(--grb);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.pt .h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pt .h b{font-size:15px}
+.pill{border-radius:14px;padding:3px 10px;font-size:12px;font-weight:700;display:inline-block}
+.ok{background:var(--okb);color:var(--okt)}.am{background:var(--amb);color:var(--amt)}.rj{background:var(--rjb);color:var(--rjt)}.az{background:var(--azb);color:var(--az2)}.gr{background:var(--pn);color:var(--tx3)}
+.hitos{display:flex;flex-wrap:wrap;gap:6px}
+.hi{flex:1 1 110px;border-radius:8px;padding:6px 8px;font-size:12px;background:var(--pn);color:var(--tx3);min-width:0}
+.hi.on{background:var(--okb);color:var(--okt)}.hi b{display:block;font-size:12px}.hi span{font-family:var(--mono);font-size:12px}
+.reloj{display:flex;align-items:center;gap:10px;font-size:14px}
+.bar{flex:1;height:10px;border-radius:5px;background:var(--pn);overflow:hidden}.bar i{display:block;height:100%}
+.fl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,textarea{min-height:38px;border:1px solid var(--bd);border-radius:8px;padding:0 10px;font-size:15px;font-family:inherit;background:var(--pn);color:var(--tx)}
+textarea{padding:8px 10px;width:100%;min-height:60px}
+.bx{min-height:38px;padding:0 14px;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;border:1px solid var(--az2);background:var(--pn);color:var(--az2)}
+.bx.p{background:var(--az2);color:#fff}
+.acc{display:flex;flex-wrap:wrap;gap:6px}
+.msg{font-size:13px;font-weight:600}.msg.e{color:var(--rjt)}.msg.o{color:var(--okt)}
+.nota{font-size:12px;color:var(--tx3)}
+dialog{border:none;border-radius:12px;padding:16px;max-width:420px;width:92vw;background:var(--pn);color:var(--tx)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h3{margin:0 0 8px;font-size:16px;color:var(--az2)}
+dialog label{display:block;font-size:13px;font-weight:600;margin:8px 0 4px}
+dialog input{width:100%}
+</style>
+</head>
+<body>
+<header>
+  <img src="icons/icon-192.png" alt="" onerror="this.style.display='none'">
+  <div><h1>SEGUIRE</h1><div class="s">Seguimiento Inteligente de Requisiciones · DINALOG</div></div>
+  <button class="hb" id="tema" title="Cambiar tema" aria-label="Cambiar tema">☀</button>
+</header>
+<main>
+  <div class="pn" id="cab"><h2>Cargando la solicitud…</h2></div>
+  <div id="puntos"></div>
+  <div class="pn" id="reg">
+    <h2>Registrar un hito</h2>
+    <div class="nota">Escriba su clave. Solo verá los hitos que le toca registrar a su unidad.</div>
+    <div class="fl"><input id="pin" type="password" inputmode="numeric" maxlength="6" placeholder="Clave" autocomplete="off"><button class="bx p" id="entrar">Entrar</button><span class="msg" id="lmsg"></span></div>
+    <div id="acc" class="acc"></div>
+  </div>
+  <div class="nota" id="pie"></div>
+</main>
+<dialog id="dlg">
+  <h3 id="dT"></h3>
+  <div class="nota" id="dS"></div>
+  <label for="dF">Fecha del hito</label><input id="dF" type="date">
+  <div id="dQw"><label for="dQ">Cantidad recibida</label><input id="dQ" type="number" min="0" step="1"></div>
+  <label for="dO">Observación (opcional)</label><textarea id="dO" maxlength="500"></textarea>
+  <div class="msg" id="dM"></div>
+  <div class="fl" style="justify-content:flex-end;margin-top:10px"><button class="bx" id="dNo">Cancelar</button><button class="bx p" id="dSi">Registrar</button></div>
+</dialog>
+<script>
+const API='https://script.google.com/macros/s/AKfycbwVw0ACNMhdN6d-JsI1lyP2iKHBVgWXI5nK3rA6blEhF3l8t2Wuwk2TpRmaanB186Dk/exec';
+const post=(action,data)=>fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,data})}).then(r=>r.json());
+const P=new URLSearchParams(location.search), S=(P.get('s')||'').trim(), E=(P.get('e')||'').trim(), OC=(P.get('oc')||'').trim();
+const [NOTA,ANIO]=S.split('-');
+const H=[['EMITIDA','Emitida'],['PARTIDA','Partida certificada'],['NOTIFICADA','Notificada'],['RETIRADA','Retirada'],['CITA','Cita'],['RECIBIDA','Recibida'],['ENTRADA_SAP','Entrada SAP'],['INFORME','Informe de recepción']];
+const PREV={PARTIDA:'EMITIDA',NOTIFICADA:'EMITIDA',RETIRADA:'NOTIFICADA',CITA:'RETIRADA',RECIBIDA:'RETIRADA',ENTRADA_SAP:'RECIBIDA',INFORME:'RECIBIDA'};
+const NOMBRE_PUNTO={CDPA:'CEDIS Panamá',CDDI:'CEDIS Divisa',CDCH:'CEDIS Chiriquí'};
+const hoy=()=>new Date(Date.now()-5*3600e3).toISOString().slice(0,10);
+const fmt=d=>d?d.split('-').reverse().join('/'):'';
+const n0=x=>Number(x||0).toLocaleString('es-PA');
+const el=id=>document.getElementById(id);
+let PUNTOS=[], EV=[], USR=null, SOL=null, HIST=[];
+// tema
+(()=>{try{const t=localStorage.getItem('seg_tema');if(t)document.documentElement.dataset.theme=t;}catch(e){}
+ el('tema').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('seg_tema',t)}catch(e){}};})();
+
+const getJ=u=>fetch(u+'?_='+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null);
+
+async function cargar(){
+  if(!NOTA){el('cab').innerHTML='<h2>Código QR sin datos de solicitud</h2>';return;}
+  const [sol,bit,reg,vivo]=await Promise.all([getJ('data/solicitudes_2027.json'),getJ('data/bitacora.json'),getJ('data/registro.json'),
+    fetch(API+'?action=regLinea&s='+encodeURIComponent(S)+'&e='+encodeURIComponent(E)+'&oc='+encodeURIComponent(OC)).then(r=>r.json()).catch(()=>null)]);
+  SOL=(vivo&&vivo.solicitud)||((sol&&sol.solicitudes)||[]).filter(x=>String(x.FOLIO)===S&&String(x.ENTREGA)===E).pop()||null;
+  EV=(vivo&&vivo.success?vivo.eventos:((bit&&bit.eventos)||[]).filter(o=>String(o.FOLIO)===S&&String(o.ENTREGA)===E)).filter(o=>o.ESTADO!=='ANULADO');
+  if(reg){const C=reg.cols;HIST=reg.rows.map(r=>Object.fromEntries(C.map((k,i)=>[k,r[i]])))
+    .filter(r=>r.nota===NOTA&&(!ANIO||!r.anio||r.anio===ANIO)&&(!OC||!r.oc||r.oc===OC.slice(0,10))&&(!E||r.entrega==null||String(r.entrega)===E));}
+  if(SOL){PUNTOS=JSON.parse(SOL.LUGARES_JSON||'[]').map(l=>({punto:l.punto,q:Number(l.q||0)}));}
+  else PUNTOS=[...new Set(HIST.map(r=>r.punto))].map(p=>({punto:p,q:HIST.filter(r=>r.punto===p).reduce((a,r)=>Math.max(a,r.qty),0)}));
+  pintar();
+}
+
+function hitosDe(p){
+  const m={};EV.filter(o=>!o.PUNTO||o.PUNTO===p).forEach(o=>{if(!m[o.HITO]||o.FECHA_HITO>m[o.HITO].f)m[o.HITO]={f:o.FECHA_HITO,q:o.CANTIDAD,u:o.USUARIO}});
+  const h=HIST.find(r=>r.punto===p);   // histórico 2026
+  if(h){if(h.emit&&!m.EMITIDA)m.EMITIDA={f:h.emit,hist:1};if(h.notif&&!m.NOTIFICADA)m.NOTIFICADA={f:h.notif,hist:1};
+    if(h.retiro&&!m.RETIRADA)m.RETIRADA={f:h.retiro,hist:1};if(h.ultRec&&!m.RECIBIDA)m.RECIBIDA={f:h.ultRec,q:h.recib,hist:1};}
+  return m;
+}
+
+function pintar(){
+  const h0=HIST[0]||{};
+  const desc=SOL?SOL.DESCRIPCION:h0.desc, prov=SOL?SOL.PROVEEDOR:h0.prov, oc=SOL?SOL.OC:(OC||h0.oc), tipo=SOL?SOL.TIPO:h0.tipo;
+  el('cab').innerHTML=`<h2>Solicitud ${tipo==='ADELANTO'?'provisional (nota de adelanto) ':''}N° ${S} · entrega ${E||'—'}</h2>
+   <div class="kv"><b>Producto</b><span>${desc||'—'}</span><b>Proveedor</b><span>${prov||'—'}</span><b>Orden de compra</b><span class="mono">${oc||'—'}</span>
+   ${SOL?`<b>Emitida por</b><span>${SOL.EMITIDA_POR} · ${fmt(String(SOL.TS_SERVIDOR).slice(0,10))}</span>`:''}</div>
+   ${!SOL&&!HIST.length?'<div class="msg e">No se encontró esta solicitud en el registro. Avise a la Torre de Control.</div>':''}
+   ${!SOL&&HIST.length?'<div class="nota">Solicitud de 2026 cargada desde el histórico (tránsitos, libro, entradas y adelantos).</div>':''}
+   ${[...new Set(HIST.map(r=>r.obs).filter(Boolean))].map(o=>`<div class="pill am" style="white-space:normal">${o}</div>`).join('')}`;
+  el('puntos').innerHTML=PUNTOS.map(pt=>{
+    const m=hitosDe(pt.punto);
+    let reloj='';
+    if(m.RETIRADA){const ini=new Date(m.RETIRADA.f+'T00:00:00'),fin=m.RECIBIDA?new Date(m.RECIBIDA.f+'T00:00:00'):new Date(hoy()+'T00:00:00');
+      const d=Math.round((fin-ini)/864e5),venc=new Date(ini.getTime()+30*864e5).toISOString().slice(0,10);
+      const c=m.RECIBIDA?(d<=30?'var(--okt)':'var(--rjt)'):(d<=20?'var(--okt)':d<=30?'var(--amt)':'var(--rjt)');
+      reloj=`<div class="reloj"><span>${m.RECIBIDA?'Recibida al':'Día'} <b class="mono">${d}</b> de 30 · vence ${fmt(venc)}</span><div class="bar"><i style="width:${Math.min(100,d/30*100)}%;background:${c}"></i></div></div>`;}
+    const est=m.INFORME?['Cerrada','ok']:m.RECIBIDA?['Recibida','ok']:m.RETIRADA?['En plazo','az']:m.NOTIFICADA?['Notificada','az']:['Emitida','gr'];
+    if(m.RETIRADA&&!m.RECIBIDA){const d=Math.round((new Date(hoy())-new Date(m.RETIRADA.f))/864e5);if(d>30)est.splice(0,2,'Vencida','rj');}
+    return `<div class="pt"><div class="h"><b>${NOMBRE_PUNTO[pt.punto]||pt.punto}</b><span class="mono">${n0(pt.q)} unidades</span><span class="pill ${est[1]}">${est[0]}</span></div>
+      <div class="hitos">${H.map(([k,n])=>`<div class="hi ${m[k]?'on':''}"><b>${n}</b><span>${m[k]?fmt(m[k].f):'—'}</span></div>`).join('')}</div>${reloj}</div>`;}).join('');
+  el('pie').textContent='Bitácora única de SEGUIRE · cada registro queda con nombre, unidad, fecha y hora; nada se borra.';
+  acciones();
+}
+
+function acciones(){
+  if(!USR){el('acc').innerHTML='';return;}
+  const btns=[];
+  PUNTOS.forEach(pt=>{const m=hitosDe(pt.punto);
+    USR.hitos.filter(k=>PREV[k]!==undefined||k==='EMITIDA').forEach(k=>{
+      if(k==='EMITIDA')return;
+      if(m[k]&&k!=='RECIBIDA')return;
+      if(!m[PREV[k]]&&USR.rol!=='SUPERVISOR')return;
+      const nm=(H.find(x=>x[0]===k)||[k,k])[1];
+      btns.push(`<button class="bx" data-k="${k}" data-p="${pt.punto}">${nm} · ${NOMBRE_PUNTO[pt.punto]||pt.punto}</button>`);});});
+  el('acc').innerHTML=btns.length?btns.join(''):'<span class="nota">No hay hitos pendientes para su unidad en esta solicitud.</span>';
+  el('acc').querySelectorAll('button').forEach(b=>b.onclick=()=>abrir(b.dataset.k,b.dataset.p));
+}
+
+el('entrar').onclick=async()=>{const pin=el('pin').value.trim();el('lmsg').className='msg';el('lmsg').textContent='Verificando…';
+  try{const r=await post('regLogin',{pin});if(!r.success)throw new Error(r.error);USR={...r,pin};el('lmsg').className='msg o';el('lmsg').textContent=r.nombre+' · '+r.unidad;acciones();}
+  catch(e){el('lmsg').className='msg e';el('lmsg').textContent=e.message||'No se pudo verificar la clave.';}};
+el('pin').onkeydown=e=>{if(e.key==='Enter')el('entrar').click()};
+
+let CUR=null;
+function abrir(k,p){CUR={k,p};el('dT').textContent=(H.find(x=>x[0]===k)||[k,k])[1]+' · '+(NOMBRE_PUNTO[p]||p);
+  el('dS').textContent='Solicitud '+S+', entrega '+E+'. Registra: '+USR.nombre+' ('+USR.unidad+').';
+  el('dF').value=hoy();el('dF').max=hoy();el('dQw').hidden=k!=='RECIBIDA';el('dQ').value=(PUNTOS.find(x=>x.punto===p)||{}).q||'';el('dO').value='';el('dM').textContent='';el('dlg').showModal();}
+el('dNo').onclick=()=>el('dlg').close();
+el('dSi').onclick=async()=>{const b=el('dSi');b.disabled=true;el('dM').className='msg';el('dM').textContent='Registrando…';
+  const idc='Q'+Date.now()+Math.random().toString(36).slice(2,6);
+  try{const r=await post('regHito',{pin:USR.pin,hito:CUR.k,folio:S,entrega:E,oc:OC||((SOL||{}).OC)||'',punto:CUR.p,fecha:el('dF').value,cantidad:el('dQ').value,obs:el('dO').value,canal:'QR',idCliente:idc});
+    if(!r.success)throw new Error(r.error);
+    EV.push({HITO:CUR.k,PUNTO:CUR.p,FECHA_HITO:el('dF').value,CANTIDAD:el('dQ').value,USUARIO:USR.nombre,ESTADO:'VIGENTE'});
+    el('dlg').close();pintar();}
+  catch(e){el('dM').className='msg e';el('dM').textContent=e.message||'No se pudo registrar.';}
+  finally{b.disabled=false;}};
+cargar();
+</script>
+</body>
+</html>
