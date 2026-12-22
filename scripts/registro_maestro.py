@@ -184,7 +184,9 @@ def main():
                     ''.join(sorted(l['fuentes'])) + ('S' if l['oc'] in sis else '') + ('K' if l['oc'] in k561 else ''), l['obs']])
     cols = ['oc', 'folio', 'nota', 'anio', 'tipo', 'entrega', 'cod', 'desc', 'prov', 'plan', 'punto', 'qty', 'recib', 'saldo',
             'emit', 'venc', 'notif', 'retiro', 'ultRec', 'estado', 'diasAtraso', 'libro', 'fuentes', 'obs']
-    out.sort(key=lambda r: (r[0], r[6], r[10], r[2]))
+    from normalizar import normalizar   # lugares y planificadores con su nombre canónico
+    out, _norm = normalizar(cols, out)
+    out.sort(key=lambda r: tuple(str(r[i] or '') for i in (0, 6, 10, 2)))
     # Órdenes
     O = collections.OrderedDict()
     for r in out:
@@ -196,7 +198,7 @@ def main():
         o['m561'] = round(x['v'], 2); o['sit561'] = x['sit']
     meta = dict(fuente='Registro maestro SEGUIRE · histórico 2026 · un solo motor de empate (orden + código + punto + nota)',
                 corte=corte, generado=dt.datetime.now().strftime('%Y-%m-%d %H:%M'), lineas=len(out), ordenes=len(O),
-                recepcionesSinLinea=len(sin_linea), filasVaciasDescartadas=len(vacias), estados=dict(collections.Counter(r[19] for r in out)),
+                recepcionesSinLinea=len(sin_linea), filasVaciasDescartadas=len(vacias), normalizacion=_norm, estados=dict(collections.Counter(r[19] for r in out)),
                 fuentes={'T': 'Panel de tránsitos', 'L': 'Libro de incumplimientos', 'E': 'Informes de entrada de los CEDIS',
                          'A': 'Excel de adelantos', 'S': 'SisCOMP', 'K': 'Entradas 561 sin regularizar'})
     os.makedirs(os.path.join(a.seguire, 'data'), exist_ok=True)

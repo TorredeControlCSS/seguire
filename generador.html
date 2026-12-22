@@ -103,6 +103,27 @@ body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:var(--fondo
   .wrap{display:block;padding:0}
   .doc{box-shadow:none;margin:0}
 }
+
+/* Listas con búsqueda (sin tecleo libre) */
+.cb{position:relative}
+.cbl{position:absolute;left:0;right:0;top:calc(100% + 2px);z-index:60;background:#fff;border:1px solid #94a3b8;border-radius:8px;box-shadow:0 8px 20px rgba(15,23,42,.18);max-height:280px;overflow:auto}
+.cbo{padding:7px 9px;cursor:pointer;font-size:12px;line-height:1.3;border-bottom:1px solid #f1f5f9}
+.cbo small{display:block;color:#64748b;font-size:11px}
+.cbo.act,.cbo:hover{background:#e8f0fb}
+.cbv{padding:8px 9px;font-size:11.5px;color:#64748b}
+.f input.auto{background:#f0f7ee;border-color:#9cc59a}
+.f input.mal,.grid3 input.mal{border-color:#c62828;background:#fdf0f0}
+.f input[readonly]{background:#f1f5f9;color:#334155}
+.busca{background:#f4f8fd;border:1px solid #c7d7ec;border-radius:10px;padding:10px;margin-bottom:6px}
+.busca label{display:block;font-size:12px;font-weight:600;color:var(--azul);margin-bottom:5px}
+.busca input{font:inherit;font-size:13px;padding:8px 10px;border:1.5px solid var(--azul2);border-radius:8px;width:100%}
+.elegido{font-size:11.5px;line-height:1.45;margin-top:7px;color:#1d2733}
+.elegido b{color:var(--azul)}
+.aviso{font-size:11.5px;border-radius:8px;padding:7px 9px;margin:6px 0;line-height:1.4}
+.aviso.ok{background:#e9f6ec;color:#1b5e20}.aviso.adv{background:#fff6e0;color:#7a4f00}.aviso.err{background:#fdecec;color:#8a1f1f}
+.grid3.lug{grid-template-columns:1.9fr .75fr .5fr 22px}
+.grid3.par{grid-template-columns:1.9fr .6fr 22px}
+.hint{font-size:10.5px;color:#64748b;margin:-2px 0 6px}
 [hidden]{display:none!important}</style>
 </head>
 <body>
@@ -114,6 +135,11 @@ body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:var(--fondo
 
 <div class="wrap">
   <div class="panel" id="panel">
+    <div class="busca">
+      <label for="buscar">1 · Busque la orden de compra o el producto</label>
+      <div class="cb"><input id="buscar" placeholder="N.º de orden, código de abastos o nombre del producto" autocomplete="off"></div>
+      <div class="elegido" id="elegido">Escriba al menos 3 caracteres. Al elegir, la hoja se llena con el proveedor, el producto, los códigos, el precio, el consumo y lo ya solicitado.</div>
+    </div>
     <h2>Tipo de documento</h2>
     <div class="f"><label>Variante</label>
       <select id="variante">
@@ -123,18 +149,18 @@ body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:var(--fondo
       </select></div>
 
     <h2>Encabezado</h2>
-    <div class="f"><label>N.º de nota</label><input id="nota" value="1451"></div>
+    <div class="f"><label>N.º de nota</label><input id="nota" value="1451" inputmode="numeric"></div>
     <div class="f"><label>Año</label><input id="anio" value="2026"></div>
     <div class="f"><label>Fecha</label><input id="fecha" type="date" value="2026-07-29"></div>
-    <div class="f"><label>Entrega N.º</label><input id="entrega" value="2"></div>
-    <div class="f"><label>Orden / contrato</label><input id="oc" value="1001112927"></div>
+    <div class="f"><label>Entrega N.º</label><input id="entrega" value="2" inputmode="numeric"></div>
+    <div class="f"><label>Orden / contrato</label><div class="cb"><input id="oc" value="1001112927" autocomplete="off" placeholder="N.º de orden"></div></div>
     <div class="f"><label>Tipo de compra / acto</label><input id="acto" value="PU 11-2026"></div>
     <div class="f"><label>Vigencia presupuestaria</label><input id="vigencia" value="2026"></div>
-    <div class="f"><label>Proveedor</label><input id="prov" value="SEVEN PHARMA PANAMA"></div>
+    <div class="f"><label>Proveedor</label><div class="cb"><input id="prov" value="SEVEN PHARMA PANAMA" autocomplete="off" placeholder="Proveedor"></div></div>
 
     <h2>Producto</h2>
-    <div class="f"><label>Descripción</label><input id="desc" value="ABIRATERONA 250mg, tableta, V.O."></div>
-    <div class="f"><label>Código de abastos</label><input id="cod" value="1-01-0999-01"></div>
+    <div class="f"><label>Descripción</label><div class="cb"><input id="desc" value="ABIRATERONA 250mg, tableta, V.O." autocomplete="off" placeholder="Nombre del producto"></div></div>
+    <div class="f"><label>Código de abastos</label><div class="cb"><input id="cod" value="1-01-0999-01" autocomplete="off" placeholder="Código de abastos"></div></div>
     <div class="f"><label>Renglón N.º</label><input id="renglon" value="2"></div>
     <div class="f"><label>Presentación</label><input id="pres" value="CAJA CON FRASCO POR 120 TABLETAS"></div>
     <div class="f"><label>Consumo</label><input id="consumo" value="26532"></div>
@@ -145,6 +171,7 @@ body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:var(--fondo
     <div class="f"><label>Convocatoria</label><input id="conv" value="I CONV"></div>
 
     <h2>Lugares de entrega</h2>
+    <div class="hint">Elija el lugar de la lista (CEDIS o Unidad Ejecutora), la cantidad y los días.</div>
     <div id="lugares"></div>
     <button class="btn s" id="addLugar" type="button">Agregar lugar</button>
 
@@ -154,15 +181,19 @@ body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:var(--fondo
     <div class="f"><label>Solicitado en el año antes de esta</label><input id="qprevAnio" value="79560"></div>
 
     <h2>Partidas</h2>
+    <div class="hint">Partida presupuestaria y porcentaje del importe. Los porcentajes deben sumar 100.</div>
     <div id="partidas"></div>
+    <button class="btn s" id="addPartida" type="button">Agregar partida</button>
+    <div id="parMsg"></div>
 
     <h2>Firmas y copias</h2>
+    <div class="f"><label>Planificador</label><div class="cb"><input id="plan" value="Desiluz Doviaza" autocomplete="off" placeholder="Elija su nombre"></div></div>
     <div class="f"><label>Iniciales</label><input id="ini" value="YJ/SS/da"></div>
-    <div class="f"><label>Planificador</label><input id="plan" value="Desiluz Doviaza"></div>
 
     <h2>Emitir en SEGUIRE</h2>
     <div class="nota" id="sesEm" hidden></div>
     <div class="f" id="pinEmW"><label>Clave (la misma de SIGUELO)</label><input id="pinEm" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></div>
+    <div id="val"></div>
     <div class="acc">
       <button class="btn p" type="button" id="emitir">Emitir y registrar</button>
       <button class="btn s" type="button" onclick="window.print()">Imprimir o guardar PDF</button>
@@ -2487,24 +2518,157 @@ const fDec=(v,d)=>v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFract
 const fFecha=s=>{if(!s)return'';const[y,m,d]=s.split('-');return `${d}-${MES[+m-1]}-${y}`};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
-let LUG=[{l:'CEDI - PANAMÁ',q:89280,d:30},{l:'CEDI - DIVISA',q:8160,d:30},{l:'CEDI - CHIRIQUÍ',q:8640,d:30}];
+let LUG=[{l:'CEDI - PANAMÁ',p:'CDPA',q:89280,d:30},{l:'CEDI - DIVISA',p:'CDDI',q:8160,d:30},{l:'CEDI - CHIRIQUÍ',p:'CDCH',q:8640,d:30}];
 let PAR=[{p:'1-10-0-2-001-08-12-244-4-0-00-02',pc:85},{p:'1-10-0-4-001-08-12-244-4-0-00-02',pc:15}];
 
 function pintaListas(){
-  $('lugares').innerHTML=LUG.map((x,i)=>`<div class="grid3"><input data-i="${i}" data-k="l" value="${esc(x.l)}"><input data-i="${i}" data-k="q" value="${x.q}"><input data-i="${i}" data-k="d" value="${x.d}"><button class="btn x" type="button" data-del="${i}">x</button></div>`).join('');
-  $('partidas').innerHTML=PAR.map((x,i)=>`<div class="grid3"><input data-pi="${i}" data-k="p" value="${esc(x.p)}"><input data-pi="${i}" data-k="pc" value="${x.pc}"><span></span><span></span></div>`).join('');
+  $('lugares').innerHTML=LUG.map((x,i)=>`<div class="grid3 lug"><div class="cb"><input data-i="${i}" data-k="l" value="${esc(nomLugar(x))}" placeholder="Elija el lugar" autocomplete="off" class="${x.l&&!x.p?'mal':''}"></div><input data-i="${i}" data-k="q" value="${x.q||''}" inputmode="numeric" placeholder="Cantidad"><input data-i="${i}" data-k="d" value="${x.d}" inputmode="numeric" title="Días calendario"><button class="btn x" type="button" data-del="${i}" title="Quitar">x</button></div>`).join('');
+  $('partidas').innerHTML=PAR.map((x,i)=>`<div class="grid3 par"><div class="cb"><input data-pi="${i}" data-k="p" value="${esc(x.p)}" placeholder="1-10-0-2-001-08-12-244-4-0-00-02" autocomplete="off" class="${x.p&&!PAR_OK(x.p)?'mal':''}"></div><input data-pi="${i}" data-k="pc" value="${x.pc}" inputmode="numeric" title="Porcentaje"><button class="btn x" type="button" data-delp="${i}" title="Quitar">x</button></div>`).join('');
+  document.querySelectorAll('#lugares input[data-k="l"]').forEach(inp=>{const i=+inp.dataset.i;
+    CB(inp,{min:0,strict:true,fuente:q=>fuenteLugares(q),pick:it=>{LUG[i].l=it.h;LUG[i].p=it.p;inp.value=it.t;render();validar();},valido:()=>!!LUG[i].p});});
+  document.querySelectorAll('#partidas input[data-k="p"]').forEach(inp=>{const i=+inp.dataset.pi;
+    CB(inp,{min:0,fuente:q=>(CAT.partidas||[]).filter(x=>nrm(x.p).includes(nrm(q))).map(x=>({t:x.p,s:x.s||'',v:x.p})),
+      vacio:'Todavía no hay lista de partidas cargada. Escriba la partida con su formato (12 grupos de números).',
+      pick:it=>{PAR[i].p=it.v;inp.value=it.v;render();validar();}});});
 }
+function nomLugar(x){if(!x.l&&!x.p)return '';const g=(CAT.lugares||[]).find(y=>y.p===x.p);return g?g.n:x.l;}
 document.addEventListener('input',e=>{
   const t=e.target;
-  if(t.dataset.i!==undefined){const x=LUG[+t.dataset.i];x[t.dataset.k]=t.dataset.k==='l'?t.value:n0(t.value)}
-  if(t.dataset.pi!==undefined){const x=PAR[+t.dataset.pi];x[t.dataset.k]=t.dataset.k==='p'?t.value:n0(t.value)}
-  render();
+  if(t.dataset.i!==undefined){const x=LUG[+t.dataset.i];if(t.dataset.k==='l'){x.l=t.value;x.p='';}else x[t.dataset.k]=n0(t.value)}
+  if(t.dataset.pi!==undefined){const x=PAR[+t.dataset.pi];x[t.dataset.k]=t.dataset.k==='p'?t.value.trim():n0(t.value)}
+  if(t.classList&&t.classList.contains('auto'))t.classList.remove('auto');
+  render();validar();
 });
-document.addEventListener('change',render);
+document.addEventListener('change',()=>{render();validar();});
 document.addEventListener('click',e=>{
-  if(e.target.dataset.del!==undefined){LUG.splice(+e.target.dataset.del,1);pintaListas();render()}
-  if(e.target.id==='addLugar'){LUG.push({l:'',q:0,d:30});pintaListas();render()}
+  if(e.target.dataset.del!==undefined){LUG.splice(+e.target.dataset.del,1);if(!LUG.length)LUG.push({l:'',p:'',q:0,d:30});pintaListas();render();validar()}
+  if(e.target.dataset.delp!==undefined){PAR.splice(+e.target.dataset.delp,1);if(!PAR.length)PAR.push({p:'',pc:100});pintaListas();render();validar()}
+  if(e.target.id==='addLugar'){LUG.push({l:'',p:'',q:0,d:30});pintaListas();render();const v=document.querySelectorAll('#lugares input[data-k="l"]');v[v.length-1].focus()}
+  if(e.target.id==='addPartida'){PAR.push({p:'',pc:0});pintaListas();render();validar()}
 });
+
+/* ---------- Listas con búsqueda: el usuario elige, no escribe ---------- */
+const nrm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim();
+const soloDig=s=>String(s??'').replace(/\D/g,'');
+const fmtCod=c=>{c=soloDig(c);return c.length===9?`${c[0]}-${c.slice(1,3)}-${c.slice(3,7)}-${c.slice(7)}`:c;};
+const notasN=it=>{const n=it.n.filter(x=>/^\d+$/.test(x));return n.length?' · notas '+n.join(', '):'';};
+const PAR_OK=p=>/^\d-\d{2}-\d-\d-\d{3}-\d{2}-\d{2}-\d{3}-\d-\d-\d{2}-\d{2}$/.test(String(p||'').trim());
+function CB(inp,o){
+  if(inp._cb)return;inp._cb=1;
+  const box=document.createElement('div');box.className='cbl';box.hidden=true;inp.parentNode.appendChild(box);
+  let items=[],act=-1;
+  const mark=()=>{[...box.children].forEach((c,i)=>c.classList.toggle('act',i===act));const c=box.children[act];c&&c.scrollIntoView({block:'nearest'});};
+  function abrir(todo){const q=todo===true?'':inp.value,ok=q.trim().length>=(o.min||0);items=ok?o.fuente(q).slice(0,40):[];act=items.length?0:-1;
+    box.innerHTML=items.length?items.map((x,i)=>`<div class="cbo${i===act?' act':''}" data-i="${i}">${esc(x.t)}${x.s?'<small>'+esc(x.s)+'</small>':''}</div>`).join(''):(ok&&(o.vacio||q.trim())?`<div class="cbv">${esc(o.vacio||'Sin coincidencias. Revise lo escrito.')}</div>`:'');
+    box.hidden=!box.innerHTML;}
+  function elegir(i){const x=items[i];if(!x)return;box.hidden=true;inp.classList.remove('mal');o.pick(x);}
+  inp.addEventListener('input',()=>abrir());inp.addEventListener('focus',()=>{if(inp.select&&o.strict)inp.select();abrir(!!o.strict||!inp.value.trim());});
+  inp.addEventListener('keydown',e=>{if(box.hidden)return;
+    if(e.key==='ArrowDown'){act=Math.min(items.length-1,act+1);mark();e.preventDefault();}
+    else if(e.key==='ArrowUp'){act=Math.max(0,act-1);mark();e.preventDefault();}
+    else if(e.key==='Enter'){if(act>=0){elegir(act);e.preventDefault();}}
+    else if(e.key==='Escape'){box.hidden=true;}});
+  box.addEventListener('mousedown',e=>{const c=e.target.closest('.cbo');if(c){e.preventDefault();elegir(+c.dataset.i);}});
+  inp.addEventListener('blur',()=>setTimeout(()=>{box.hidden=true;if(o.strict&&o.valido&&!o.valido(inp.value))inp.classList.add('mal');},150));
+}
+let CAT={lugares:[],planificadores:[],renglones:{},ordenes:{},partidas:[]},OC_POR_COD={},PROVS=[];
+function fuenteLugares(q){const n=nrm(q);return (CAT.lugares||[]).filter(x=>!n||nrm(x.n+' '+x.p+' '+x.h).includes(n))
+  .map(x=>({t:x.n,s:(x.t==='CEDIS'?'Centro de distribución · '+x.h:'Unidad Ejecutora '+x.p.replace('UE ',''))+(x.confirmar?' · nombre por confirmar':''),p:x.p,h:x.h}));}
+function fuenteBuscar(q){
+  const d=soloDig(q),n=nrm(q),out=[];
+  if(d.length>=4){
+    for(const oc in CAT.ordenes){if(!oc.includes(d))continue;const o=CAT.ordenes[oc];
+      for(const c in o.it)out.push({k:'oc',oc,c,t:`Orden ${oc} · ${o.it[c].d}`,s:`${o.pv} · código ${fmtCod(c)}${notasN(o.it[c])}`});
+      if(out.length>30)break;}
+    for(const c in CAT.renglones){if(c.includes(d)){const r=CAT.renglones[c];out.push({k:'r',c,t:r.d,s:`Producto · código ${fmtCod(c)} · SAP ${r.s} · ${(OC_POR_COD[c]||[]).length} órdenes`});}if(out.length>45)break;}
+  }else if(n.length>=3){
+    const w=n.split(/\s+/);
+    for(const c in CAT.renglones){const r=CAT.renglones[c],t=nrm(r.d+' '+r.s);if(w.every(x=>t.includes(x)))out.push({k:'r',c,t:r.d,s:`Producto · código ${fmtCod(c)} · ${(OC_POR_COD[c]||[]).length} órdenes en el registro`});if(out.length>25)break;}
+    for(const c of out.filter(x=>x.k==='r').slice(0,8).map(x=>x.c)) (OC_POR_COD[c]||[]).slice(0,4).forEach(oc=>{const o=CAT.ordenes[oc];
+      out.push({k:'oc',oc,c,t:`Orden ${oc} · ${o.it[c].d}`,s:`${o.pv}${notasN(o.it[c])}`});});
+  }
+  return out.sort((a,b)=>(a.k===b.k?0:a.k==='oc'?-1:1));
+}
+function poner(id,v){const e=$(id);if(!e||v===undefined||v===null||v==='')return;e.value=v;e.classList.add('auto');e.classList.remove('mal');}
+function aplicarRenglon(c){
+  const r=CAT.renglones[c];if(!r)return;
+  poner('desc',r.d);poner('cod',fmtCod(c));poner('sap',r.s);poner('pres',r.pr);
+  if(r.co)poner('consumo',Math.round(r.co));if(r.ex!==undefined)poner('exist',Math.round(r.ex));
+  if(r.p){poner('precio',r.p);poner('decp',String(r.p).split('.')[1]?Math.min(6,Math.max(2,String(r.p).split('.')[1].length)):2);}
+  if(r.a&&!/^(NO APLICA|TRAMITE)/i.test(r.a)){poner('acto',r.a);if(/^PU/i.test(r.a))$('variante').value='PU';}
+  if(!$('prov').value.trim()&&r.pv)poner('prov',r.pv);
+}
+function aplicarOrden(oc,c){
+  const o=CAT.ordenes[oc];if(!o)return;aplicarRenglon(c);
+  poner('oc',oc);poner('prov',o.pv);
+  const it=o.it[c],an=$('anio').value.trim();
+  if(it){if(it.p)poner('precio',it.p);
+    const tot=Object.values(it.sol).reduce((a,b)=>a+b,0);poner('qprev',Math.round(tot));poner('qprevAnio',Math.round(it.sol[an]||0));
+    poner('entrega',String((it.ue||it.n.filter(x=>/^\d+$/.test(x)).length)+1));}
+  $('elegido').innerHTML=`<b>Orden ${esc(oc)}</b> · ${esc(o.pv)}<br>${esc(it?it.d:'')} · código ${fmtCod(c)}`+
+    (it&&it.n.length?`<br>Notas ya emitidas: ${esc(it.n.filter(x=>/^\d+$/.test(x)).join(', ')||'ninguna')} · última entrega registrada: ${it.ue||'sin número'}`:'')+
+    `<br><span style="color:#64748b">Lo marcado en verde vino de la base. Revise la cantidad total de la orden: ese dato no está en el registro.</span>`;
+  render();validar();
+}
+function iniciales(nom){const p=nrm(nom).split(/\s+/).filter(Boolean);return 'YJ/SS/'+((p[0]||'')[0]||'').toLowerCase()+((p[p.length-1]||'')[0]||'').toLowerCase();}
+function conectarListas(){
+  CB($('buscar'),{min:3,fuente:fuenteBuscar,vacio:'No aparece en el registro. Revise el número o escriba parte del nombre del producto.',
+    pick:it=>{if(it.k==='oc')aplicarOrden(it.oc,it.c);else{aplicarRenglon(it.c);const ocs=OC_POR_COD[it.c]||[];
+      $('elegido').innerHTML=`<b>${esc(CAT.renglones[it.c].d)}</b> · código ${fmtCod(it.c)}<br>`+(ocs.length?`Hay ${ocs.length} órdenes con este producto. Elija la orden en «Orden / contrato».`:'No hay órdenes de este producto en el registro de 2026. Escriba el número de la orden nueva.');render();validar();}
+      $('buscar').value='';}});
+  CB($('oc'),{min:0,fuente:q=>{const d=soloDig(q),c=soloDig($('cod').value),pref=c?(OC_POR_COD[c]||[]):[];
+      const lista=[...pref,...Object.keys(CAT.ordenes).filter(x=>!pref.includes(x))].filter(x=>!d||x.includes(d)).slice(0,40);
+      return lista.map(oc=>{const o=CAT.ordenes[oc],ks=Object.keys(o.it);return {oc,t:`Orden ${oc}`,s:`${o.pv} · ${ks.length===1?o.it[ks[0]].d:ks.length+' productos'}`};});},
+    pick:it=>{const o=CAT.ordenes[it.oc],c=soloDig($('cod').value),ks=Object.keys(o.it);
+      if(o.it[c])aplicarOrden(it.oc,c);else if(ks.length===1)aplicarOrden(it.oc,ks[0]);
+      else{poner('oc',it.oc);poner('prov',o.pv);$('elegido').innerHTML=`<b>Orden ${it.oc}</b> · ${esc(o.pv)}<br>Tiene ${ks.length} productos: elíjalo en «Descripción».`;render();validar();}}});
+  const fuenteRen=q=>{const n=nrm(q),d=soloDig(q),oc=soloDig($('oc').value),o=CAT.ordenes[oc],out=[];
+    if(o)for(const c in o.it){if(!n||nrm(o.it[c].d).includes(n)||c.includes(d))out.push({c,oc,t:o.it[c].d,s:'De esta orden · código '+fmtCod(c)});}
+    if(n.length>=3||d.length>=4){const w=n.split(/\s+/);for(const c in CAT.renglones){if(o&&o.it[c])continue;const r=CAT.renglones[c],t=nrm(r.d);
+      if((d.length>=4&&c.includes(d))||(!d&&w.every(x=>t.includes(x))))out.push({c,t:r.d,s:`Código ${fmtCod(c)} · ${r.pv||''}`});if(out.length>35)break;}}
+    return out;};
+  const pickRen=it=>{const oc=soloDig($('oc').value);if(it.oc||(CAT.ordenes[oc]&&CAT.ordenes[oc].it[it.c]))aplicarOrden(oc,it.c);else{aplicarRenglon(it.c);render();validar();}};
+  CB($('desc'),{min:0,fuente:fuenteRen,pick:pickRen});
+  CB($('cod'),{min:0,fuente:fuenteRen,pick:pickRen});
+  CB($('prov'),{min:2,strict:true,fuente:q=>{const n=nrm(q);return PROVS.filter(x=>nrm(x).includes(n)).slice(0,30).map(x=>({t:x}));},
+    pick:it=>{poner('prov',it.t);render();validar();},valido:v=>PROVS.some(x=>nrm(x)===nrm(v))});
+  CB($('plan'),{min:0,strict:true,fuente:q=>{const n=nrm(q);return (CAT.planificadores||[]).filter(x=>nrm(x).includes(n)).map(x=>({t:x}));},
+    pick:it=>{$('plan').value=it.t;$('ini').value=iniciales(it.t);render();validar();},valido:v=>(CAT.planificadores||[]).some(x=>nrm(x)===nrm(v))});
+}
+fetch('data/catalogo.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{CAT=d;
+  for(const oc in d.ordenes)for(const c in d.ordenes[oc].it)(OC_POR_COD[c]=OC_POR_COD[c]||[]).push(oc);
+  const ps=new Set();Object.values(d.ordenes).forEach(o=>o.pv&&ps.add(o.pv));Object.values(d.renglones).forEach(r=>{r.pv&&ps.add(r.pv);(r.pvs||[]).forEach(x=>ps.add(x));});
+  PROVS=[...ps].sort((a,b)=>a.localeCompare(b,'es'));
+  conectarListas();pintaListas();render();validar();
+}).catch(()=>{$('elegido').textContent='No se pudo cargar la lista de órdenes y productos. Recargue la página.';});
+
+/* ---------- Revisión antes de emitir ---------- */
+function validar(){
+  const err=[],adv=[],oc=soloDig($('oc').value),c=soloDig($('cod').value),o=CAT.ordenes[oc],it=o&&o.it[c];
+  if(!/^\d+$/.test($('nota').value.trim()))err.push('Falta el número de nota (solo números).');
+  if(!/^\d+$/.test($('entrega').value.trim()))err.push('Falta el número de entrega.');
+  if(!/^10[01]\d{7}$/.test(oc))err.push('El número de orden debe tener 10 dígitos (empieza en 100 o 101).');
+  else if(Object.keys(CAT.ordenes).length&&!o)adv.push('La orden '+oc+' no está en el registro de 2026. Si es nueva, continúe; si no, revise el número.');
+  if(!$('prov').value.trim())err.push('Falta el proveedor: elíjalo de la lista.');
+  if(!c)err.push('Falta el producto: búsquelo arriba o en «Descripción».');
+  else if(Object.keys(CAT.renglones).length&&!CAT.renglones[c])adv.push('El código '+fmtCod(c)+' no está en el maestro de renglones.');
+  if(it){const nt=$('nota').value.trim();if(nt&&it.n.includes(nt))adv.push('La nota '+nt+' ya existe para esta orden y producto. Verifique que no sea un duplicado.');
+    const en=n0($('entrega').value);if(it.ue&&en&&en<=it.ue)adv.push('La última entrega registrada de esta orden es la '+it.ue+'; esta debería ser la '+(it.ue+1)+'.');}
+  const conQ=LUG.filter(x=>x.q>0);
+  if(!conQ.length)err.push('Ponga la cantidad de al menos un lugar de entrega.');
+  if(LUG.some(x=>(x.q>0||x.l)&&!x.p))err.push('Hay un lugar de entrega escrito a mano: elíjalo de la lista.');
+  const ps=PAR.filter(x=>x.p||x.pc);
+  if(!ps.length||ps.some(x=>!PAR_OK(x.p)))err.push('Revise la partida: debe tener 12 grupos de números, como 1-10-0-2-001-08-12-244-4-0-00-02.');
+  const sum=ps.reduce((a,x)=>a+(x.pc||0),0);if(ps.length&&Math.abs(sum-100)>0.01)err.push('Los porcentajes de las partidas suman '+sum+'%; deben sumar 100%.');
+  if(!$('plan').value.trim())err.push('Falta el planificador.');
+  const qt=n0($('qtot').value),qs=LUG.reduce((a,x)=>a+(x.q>0?x.q:0),0),qa=n0($('qprev').value);
+  if(qt&&qa+qs>qt)err.push('La cantidad pedida ('+fInt(qs)+') supera el saldo de la orden: quedan '+fInt(Math.max(0,qt-qa))+' de '+fInt(qt)+'.');
+  if(!n0($('qtot').value))adv.push('Falta la cantidad total de la orden (sale en la hoja y en el % de ejecución).');
+  const v=$('val');if(v)v.innerHTML=err.length?`<div class="aviso err"><b>Antes de emitir:</b><br>• ${err.join('<br>• ')}</div>`:(adv.length?'':'<div class="aviso ok">Todo listo para emitir.</div>');
+  if(v&&adv.length)v.innerHTML+=`<div class="aviso adv">• ${adv.join('<br>• ')}</div>`;
+  const em=$('emMsg');if(em&&!err.length&&/No se puede emitir/.test(em.textContent))em.textContent='Lista para emitir. Al emitir queda registrada una sola vez en la bitácora de SEGUIRE.';
+  return {err,adv};
+}
 
 function urlQR(){
   const f=encodeURIComponent(($('nota').value||'').trim()+'-'+($('anio').value||'').trim());
@@ -2605,9 +2769,11 @@ function enBlanco(){
   const hoyL=new Date(Date.now()-5*3600e3).toISOString().slice(0,10), an=hoyL.slice(0,4);
   ['nota','entrega','oc','acto','prov','desc','cod','renglon','pres','consumo','exist','precio','sap','conv','qtot','qprev','qprevAnio','ini','plan'].forEach(k=>{if($(k))$(k).value='';});
   $('anio').value=an;$('vigencia').value=an;$('fecha').value=hoyL;$('decp').value='2';
-  LUG=[{l:'CEDI - PANAMÁ',q:0,d:30}];PAR=[{p:'',pc:100}];
-  if(SES&&$('plan'))$('plan').value=SES.nombre;
-  pintaListas();render();}
+  LUG=[{l:'CEDI - PANAMÁ',p:'CDPA',q:0,d:30}];PAR=[{p:'',pc:100}];
+  document.querySelectorAll('.auto,.mal').forEach(e=>e.classList.remove('auto','mal'));
+  $('elegido').textContent='Escriba al menos 3 caracteres. Al elegir, la hoja se llena con el proveedor, el producto, los códigos, el precio, el consumo y lo ya solicitado.';
+  if(SES&&$('plan')){$('plan').value=SES.nombre;$('ini').value=iniciales(SES.nombre);}
+  pintaListas();render();validar();}
 if(EJEMPLO){$('sello').innerHTML='Ejemplo de formato (no emitir)<br>Abiraterona · 1451-2026';}
 document.getElementById('limpiar').onclick=()=>{if(confirm('¿Borrar los datos y empezar una solicitud nueva?'))enBlanco();};
 /* Sesión de la jornada compartida con las otras páginas de SEGUIRE (12 h en este equipo) */
@@ -2624,11 +2790,11 @@ function puntoDe(l){const s=String(l||'').toUpperCase();if(s.includes('PANAM'))r
 document.getElementById('emitir').onclick=async()=>{
   const b=document.getElementById('emitir'),msg=document.getElementById('emMsg'),pin=SES?SES.pin:document.getElementById('pinEm').value.trim();
   if(EJEMPLO){msg.textContent='Esta es la página de ejemplo: no se emite. Use «Nueva solicitud en blanco».';return;}
+  {const v=validar();if(v.err.length){msg.textContent='No se puede emitir todavía: corrija lo que está en rojo arriba.';$('val').scrollIntoView({block:'center',behavior:'smooth'});return;}}
   if(!pin){msg.textContent='Escriba su clave.';return;}
-  if(!$('nota').value.trim()||!$('entrega').value.trim()||!LUG.some(x=>x.q>0)){msg.textContent='Falta el número de nota, la entrega o la cantidad de algún lugar.';return;}
   const sol={nota:$('nota').value.trim(),anio:$('anio').value.trim(),entrega:$('entrega').value.trim(),tipo:'SE',variante:$('variante').value,
     oc:$('oc').value.trim(),acto:$('acto').value.trim(),cod:$('cod').value.trim(),renglon:$('renglon').value.trim(),desc:$('desc').value.trim(),prov:$('prov').value.trim(),
-    precio:Number($('precio').value||0),lugares:LUG.filter(x=>x.q>0).map(x=>({punto:puntoDe(x.l),lugar:x.l,q:x.q,dias:x.d})),partidas:PAR};
+    precio:Number($('precio').value||0),lugares:LUG.filter(x=>x.q>0).map(x=>({punto:x.p||puntoDe(x.l),lugar:x.l,q:x.q,dias:x.d})),partidas:PAR};
   b.disabled=true;msg.textContent='Registrando en SEGUIRE…';
   try{const r=await fetch(API_SEG,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'regEmitir',data:{pin,sol,idCliente:'G'+Date.now()}})}).then(x=>x.json());
     if(!r.success)throw new Error(r.error);

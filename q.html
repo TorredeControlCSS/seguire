@@ -42,6 +42,33 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 dialog h3{margin:0 0 8px;font-size:16px;color:var(--az2)}
 dialog label{display:block;font-size:13px;font-weight:600;margin:8px 0 4px}
 dialog input{width:100%}
+
+.perfil{background:var(--pn);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.av{width:46px;height:46px;border-radius:50%;background:var(--az2);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;flex:none}
+.perfil .who{flex:1;min-width:180px}.perfil .who b{font-size:17px;display:block}.perfil .who span{font-size:13px;color:var(--tx3)}
+.perfil .login{display:flex;gap:8px;flex-wrap:wrap;align-items:center;width:100%}
+.perfil .login input{flex:1;min-width:120px;font-size:17px;letter-spacing:3px}
+.tarea{background:var(--azb);border:1.5px solid var(--az2);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.tarea h2{margin:0;font-size:16px;color:var(--az2)}
+.tarea .t{font-size:14px;line-height:1.45}
+.big{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;width:100%;min-height:52px;padding:10px 14px;border-radius:10px;border:0;background:var(--az2);color:#fff;font:inherit;font-size:15.5px;font-weight:700;cursor:pointer}
+.big small{font-weight:400;font-size:12.5px;opacity:.92}
+.big.sec{background:var(--pn);color:var(--rjt);border:1px solid var(--rjt);min-height:40px;font-size:14px}
+.flujo{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.paso{display:grid;grid-template-columns:30px 1fr;gap:10px;position:relative;padding-bottom:12px}
+.paso:not(:last-child)::before{content:'';position:absolute;left:14px;top:28px;bottom:0;width:2px;background:var(--ln)}
+.paso.ok:not(:last-child)::before{background:var(--okt)}
+.dot{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;border:2px solid var(--ln);background:var(--pn);color:var(--tx3);z-index:1}
+.paso.ok .dot{background:var(--okt);border-color:var(--okt);color:#fff}
+.paso.cur .dot{background:var(--az2);border-color:var(--az2);color:#fff;box-shadow:0 0 0 4px var(--azb)}
+.paso.na .dot{border-style:dashed}
+.paso .c b{font-size:14.5px;display:block}
+.paso .c .q{font-size:12.5px;color:var(--tx3)}
+.paso .c .d{font-size:13px;color:var(--tx2);margin-top:2px}
+.paso.cur .c{background:var(--azb);border-radius:8px;padding:6px 8px;margin:-4px 0 0 -6px}
+.paso.cur .c b{color:var(--az2)}
+.tag{display:inline-block;font-size:11.5px;border-radius:10px;padding:1px 8px;background:var(--grb);color:var(--tx2);margin-top:3px}
+.pt h3{margin:0;font-size:15.5px}
 [hidden]{display:none!important}</style>
 </head>
 <body>
@@ -51,22 +78,23 @@ dialog input{width:100%}
   <button class="hb" id="tema" title="Cambiar tema" aria-label="Cambiar tema">☀</button>
 </header>
 <main>
+  <div class="perfil" id="perfil">
+    <div class="av" id="av">?</div>
+    <div class="who" id="who"><b>¿Quién registra?</b><span>Para consultar no necesita clave. Para registrar un paso, entre con su clave de SIGUELO (los 4 últimos dígitos de su cédula).</span></div>
+    <div class="login" id="lbox"><input id="pin" type="password" inputmode="numeric" maxlength="6" placeholder="Clave" autocomplete="off"><button class="bx p" id="entrar">Entrar</button><span class="msg" id="lmsg"></span></div>
+    <button class="bx" id="salir" hidden>Salir</button>
+  </div>
+  <div class="tarea" id="tarea" hidden></div>
   <div class="pn" id="cab"><h2>Cargando la solicitud…</h2></div>
   <div id="puntos"></div>
-  <div class="pn" id="reg">
-    <h2>Registrar un hito</h2>
-    <div class="nota" id="lnota">Escriba su clave (la misma de SIGUELO). Solo verá los hitos que le toca registrar a su unidad. La sesión dura la jornada en este equipo.</div>
-    <div class="fl" id="lbox"><input id="pin" type="password" inputmode="numeric" maxlength="6" placeholder="Clave" autocomplete="off"><button class="bx p" id="entrar">Entrar</button><span class="msg" id="lmsg"></span></div>
-    <div class="fl" id="ses" hidden><span id="sesN"></span><button class="bx" id="salir">Salir</button></div>
-    <div id="acc" class="acc"></div>
-  </div>
   <div class="nota" id="pie"></div>
 </main>
 <div id="toast" role="status" hidden></div>
 <dialog id="dlg">
   <h3 id="dT"></h3>
   <div class="nota" id="dS"></div>
-  <label for="dF">Fecha del hito</label><input id="dF" type="date">
+  <div id="dPs"></div>
+  <label for="dF">¿Qué día ocurrió?</label><input id="dF" type="date">
   <div id="dQw"><label for="dQ">Cantidad recibida</label><input id="dQ" type="number" min="0" step="1"></div>
   <label for="dO">Observación (opcional)</label><textarea id="dO" maxlength="500"></textarea>
   <div class="msg" id="dM"></div>
@@ -77,12 +105,25 @@ const API='https://script.google.com/macros/s/AKfycbwVw0ACNMhdN6d-JsI1lyP2iKHBVg
 const post=(action,data)=>fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,data})}).then(r=>r.json());
 const P=new URLSearchParams(location.search), S=(P.get('s')||'').trim(), E=(P.get('e')||'').trim(), OC=(P.get('oc')||'').trim();
 const [NOTA,ANIO]=S.split('-');
-const H=[['EMITIDA','Emitida'],['PARTIDA','Partida certificada'],['NOTIFICADA','Notificada'],['RETIRADA','Retirada'],['CITA','Cita'],['RECIBIDA','Recibida'],['ENTRADA_SAP','Entrada SAP'],['INFORME','Informe de recepción']];
+/* Pasos de la solicitud: nombre, quién lo registra, qué significa y qué dice el botón */
+const PASOS={
+  EMITIDA:{n:'Solicitud emitida',u:'Planificación',d:'Planificación emite la solicitud y la imprime con su código QR.',b:''},
+  PARTIDA:{n:'Partida certificada',u:'Análisis y Control Presupuestario',d:'Presupuesto certifica la partida que paga esta entrega.',b:'Registrar la partida certificada'},
+  NOTIFICADA:{n:'Proveedor avisado',u:'Control y Seguimiento',d:'Se le avisa al proveedor que la solicitud está lista para retirar.',b:'Registrar que avisé al proveedor'},
+  RETIRADA:{n:'Retirada por el proveedor',u:'Control y Seguimiento',d:'El proveedor retira la solicitud firmada. Desde ese día corren los 30 días de entrega.',b:'Registrar que el proveedor la retiró'},
+  CITA:{n:'Cita de entrega',u:'CEDIS o Control y Seguimiento',d:'El proveedor tiene fecha para entregar en el CEDIS.',b:'Registrar la cita de entrega'},
+  RECIBIDA:{n:'Mercancía recibida',u:'CEDIS o regente de farmacia',d:'El CEDIS, o la farmacia si la entrega es directa en la unidad, confirma lo que llegó.',b:'Registrar lo recibido'},
+  ENTRADA_SAP:{n:'Entrada en SAP',u:'Kardex',d:'Kardex da entrada en SAP contra el pedido de la orden.',b:'Registrar la entrada en SAP'},
+  INFORME:{n:'Informe de recepción',u:'Control y Seguimiento',d:'Se registra el informe de recepción y la entrega queda cerrada.',b:'Registrar el informe de recepción'},
+  ADELANTO_EMPATE:{n:'Nota de adelanto empatada',u:'Control y Seguimiento o Compras',d:'La nota de adelanto se une con su orden de compra firmada.',b:'Registrar el empate con la orden'}};
+const ORDEN=['EMITIDA','PARTIDA','NOTIFICADA','RETIRADA','CITA','RECIBIDA','ENTRADA_SAP','INFORME'];
+const H=ORDEN.map(k=>[k,PASOS[k].n]);
 const PREV={PARTIDA:'EMITIDA',NOTIFICADA:'EMITIDA',RETIRADA:'NOTIFICADA',CITA:'RETIRADA',RECIBIDA:'RETIRADA',ENTRADA_SAP:'RECIBIDA',INFORME:'RECIBIDA',ADELANTO_EMPATE:'EMITIDA'};
-const HE=['ADELANTO_EMPATE','Nota de adelanto empatada con su orden'];
+const HE=['ADELANTO_EMPATE',PASOS.ADELANTO_EMPATE.n];
 const esAdel=()=>(SOL&&SOL.TIPO==='ADELANTO')||HIST.some(r=>r.tipo==='ADELANTO');
-const nomH=k=>(H.concat([HE]).find(x=>x[0]===k)||[k,k])[1];
-const NOMBRE_PUNTO={CDPA:'CEDIS Panamá',CDDI:'CEDIS Divisa',CDCH:'CEDIS Chiriquí'};
+const nomH=k=>(PASOS[k]||{n:k}).n;
+let NOMBRE_PUNTO={CDPA:'CEDIS Panamá',CDDI:'CEDIS Divisa',CDCH:'CEDIS Chiriquí','SIN PUNTO':'Lugar no indicado en la fuente'};
+const nomP=p=>NOMBRE_PUNTO[p]||(/^UE \d{4}$/.test(p)?'Unidad Ejecutora '+p.slice(3):p);
 const hoy=()=>new Date(Date.now()-5*3600e3).toISOString().slice(0,10);
 const fmt=d=>d?d.split('-').reverse().join('/'):'';
 const n0=x=>Number(x||0).toLocaleString('es-PA');
@@ -97,7 +138,8 @@ const getJ=u=>fetch(u+'?_='+Date.now()).then(r=>r.ok?r.json():null).catch(()=>nu
 async function cargar(){
   if(!NOTA){el('cab').innerHTML='<h2>Código QR sin datos de solicitud</h2>';return;}
   // Lectura instantánea: solo los JSON publicados en Pages. El GAS se llama únicamente al entrar con la clave y al registrar.
-  const [sol,bit,reg]=await Promise.all([getJ('data/solicitudes_2027.json'),getJ('data/bitacora.json'),getJ('data/registro.json')]);
+  const [sol,bit,reg,lug]=await Promise.all([getJ('data/solicitudes_2027.json'),getJ('data/bitacora.json'),getJ('data/registro.json'),getJ('data/lugares.json')]);
+  if(lug)(lug.lugares||[]).forEach(x=>NOMBRE_PUNTO[x.p]=x.n);
   SOL=((sol&&sol.solicitudes)||[]).filter(x=>String(x.FOLIO)===S&&String(x.ENTREGA)===E).pop()||null;
   EV=((bit&&bit.eventos)||[]).filter(o=>String(o.FOLIO)===S&&String(o.ENTREGA)===E&&o.ESTADO!=='ANULADO');
   // lo registrado desde este equipo que la bitácora publicada todavía no trae (se publica 45 s después)
@@ -117,44 +159,78 @@ function hitosDe(p){
   return m;
 }
 
+/* Estado de un paso en un lugar: hecho, el que toca ahora, pendiente o sin registro en 2026 */
+function pasosDe(p){
+  const m=hitosDe(p),hist=!SOL&&HIST.length>0,lista=(esAdel()?ORDEN.concat(['ADELANTO_EMPATE']):ORDEN.slice());
+  let cur=null;
+  for(const k of ['NOTIFICADA','RETIRADA','CITA','RECIBIDA','ENTRADA_SAP','INFORME']){if(!m[k]&&(m[PREV[k]]||k==='NOTIFICADA')){cur=k;break;}}
+  if(!m.EMITIDA&&!hist)cur='EMITIDA';
+  if(hist&&m.RECIBIDA)cur=null;
+  return lista.map(k=>({k,h:m[k],st:m[k]?'ok':(k===cur?'cur':(hist?'na':'pend'))}));
+}
+function relojDe(m){
+  if(!m.RETIRADA)return '';
+  const ini=new Date(m.RETIRADA.f+'T00:00:00'),fin=m.RECIBIDA?new Date(m.RECIBIDA.f+'T00:00:00'):new Date(hoy()+'T00:00:00');
+  const d=Math.round((fin-ini)/864e5),venc=new Date(ini.getTime()+30*864e5).toISOString().slice(0,10);
+  const c=m.RECIBIDA?(d<=30?'var(--okt)':'var(--rjt)'):(d<=20?'var(--okt)':d<=30?'var(--amt)':'var(--rjt)');
+  const txt=m.RECIBIDA?(d<=30?`Entregó a tiempo: en ${d} de los 30 días.`:`Entregó tarde: ${d} días (el plazo era de 30).`)
+    :(d<=30?`Van ${d} de los 30 días para entregar. Vence el ${fmt(venc)}.`:`Plazo vencido hace ${d-30} días (venció el ${fmt(venc)}).`);
+  return `<div class="reloj"><span>${txt}</span><div class="bar"><i style="width:${Math.min(100,d/30*100)}%;background:${c}"></i></div></div>`;
+}
 function pintar(){
   const h0=HIST[0]||{};
-  const desc=SOL?SOL.DESCRIPCION:h0.desc, prov=SOL?SOL.PROVEEDOR:h0.prov, oc=SOL?SOL.OC:(OC||h0.oc), tipo=SOL?SOL.TIPO:h0.tipo;
-  el('cab').innerHTML=`<h2>Solicitud ${tipo==='ADELANTO'?'provisional (nota de adelanto) ':''}N° ${S} · entrega ${E||'—'}</h2>
+  const desc=SOL?SOL.DESCRIPCION:h0.desc, prov=SOL?SOL.PROVEEDOR:h0.prov, oc=SOL?SOL.OC:(OC||h0.oc), tipo=SOL?SOL.TIPO:h0.tipo, plan=SOL?SOL.EMITIDA_POR:h0.plan;
+  el('cab').innerHTML=`<h2>${tipo==='ADELANTO'?'Nota de adelanto':'Solicitud de entrega'} N.º ${S} · entrega ${E||'sin número'}</h2>
    <div class="kv"><b>Producto</b><span>${desc||'—'}</span><b>Proveedor</b><span>${prov||'—'}</span><b>Orden de compra</b><span class="mono">${oc||'—'}</span>
-   ${SOL?`<b>Emitida por</b><span>${SOL.EMITIDA_POR} · ${fmt(String(SOL.TS_SERVIDOR).slice(0,10))}</span>`:''}</div>
+   <b>Planificador</b><span>${plan||'No indicado en la fuente'}</span>
+   ${SOL?`<b>Emitida</b><span>${fmt(String(SOL.TS_SERVIDOR).slice(0,10))}</span>`:''}</div>
    ${!SOL&&!HIST.length?'<div class="msg e">No se encontró esta solicitud en el registro. Avise a la Torre de Control.</div>':''}
-   ${!SOL&&HIST.length?'<div class="nota">Solicitud de 2026 cargada desde el histórico (tránsitos, libro, entradas y adelantos).</div>':''}
+   ${!SOL&&HIST.length?'<div class="nota">Solicitud de 2026 tomada del histórico. En 2026 no se registraban todos los pasos; los que no tienen dato aparecen con borde punteado.</div>':''}
    ${[...new Set(HIST.map(r=>r.obs).filter(Boolean))].map(o=>`<div class="pill am" style="white-space:normal">${o}</div>`).join('')}`;
   el('puntos').innerHTML=PUNTOS.map(pt=>{
-    const m=hitosDe(pt.punto);
-    let reloj='';
-    if(m.RETIRADA){const ini=new Date(m.RETIRADA.f+'T00:00:00'),fin=m.RECIBIDA?new Date(m.RECIBIDA.f+'T00:00:00'):new Date(hoy()+'T00:00:00');
-      const d=Math.round((fin-ini)/864e5),venc=new Date(ini.getTime()+30*864e5).toISOString().slice(0,10);
-      const c=m.RECIBIDA?(d<=30?'var(--okt)':'var(--rjt)'):(d<=20?'var(--okt)':d<=30?'var(--amt)':'var(--rjt)');
-      reloj=`<div class="reloj"><span>${m.RECIBIDA?'Recibida al':'Día'} <b class="mono">${d}</b> de 30 · vence ${fmt(venc)}</span><div class="bar"><i style="width:${Math.min(100,d/30*100)}%;background:${c}"></i></div></div>`;}
-    const est=m.INFORME?['Cerrada','ok']:m.RECIBIDA?['Recibida','ok']:m.RETIRADA?['En plazo','az']:m.NOTIFICADA?['Notificada','az']:['Emitida','gr'];
+    const m=hitosDe(pt.punto),ps=pasosDe(pt.punto);
+    const est=m.INFORME?['Cerrada','ok']:m.RECIBIDA?['Recibida','ok']:m.RETIRADA?['En plazo','az']:m.NOTIFICADA?['Proveedor avisado','az']:['Emitida','gr'];
     if(m.RETIRADA&&!m.RECIBIDA){const d=Math.round((new Date(hoy())-new Date(m.RETIRADA.f))/864e5);if(d>30)est.splice(0,2,'Vencida','rj');}
-    return `<div class="pt"><div class="h"><b>${NOMBRE_PUNTO[pt.punto]||pt.punto}</b><span class="mono">${n0(pt.q)} unidades</span><span class="pill ${est[1]}">${est[0]}</span></div>
-      <div class="hitos">${(esAdel()?H.concat([HE]):H).map(([k,n])=>`<div class="hi ${m[k]?'on':''}"><b>${n}</b><span>${m[k]?fmt(m[k].f)+(m[k].pend?' · enviando':''):'—'}</span></div>`).join('')}</div>${reloj}</div>`;}).join('');
-  el('pie').textContent='Bitácora única de SEGUIRE · cada registro queda con nombre, unidad, fecha y hora; nada se borra.';
+    const fl=ps.map((x,i)=>{const P=PASOS[x.k],h=x.h;
+      const det=h?`<div class="q">${fmt(h.f)}${h.q&&x.k==='RECIBIDA'?' · '+n0(h.q)+' unidades':''}${h.u?' · '+(/empalme/i.test(h.u)?'cargado del histórico':h.u):''}${h.hist?' · histórico':''}${h.pend?' · enviando…':''}</div>`
+        :x.st==='cur'?`<div class="d">${P.d}</div><span class="tag">Le toca a: ${P.u}</span>`
+        :x.st==='na'?`<div class="q">Sin registro en 2026</div>`:`<div class="q">Lo registra: ${P.u}</div>`;
+      return `<li class="paso ${x.st}"><div class="dot">${h?'✓':i+1}</div><div class="c"><b>${P.n}</b>${det}${x.k==='RETIRADA'?relojDe(m):''}</div></li>`;}).join('');
+    return `<div class="pn pt"><div class="h"><h3>${nomP(pt.punto)}</h3><span class="mono">${n0(pt.q)} unidades</span><span class="pill ${est[1]}">${est[0]}</span></div><ol class="flujo">${fl}</ol></div>`;}).join('');
+  el('pie').textContent='Bitácora única de SEGUIRE: cada paso queda con el nombre de quien lo registró, su unidad, la fecha y la hora. Nada se borra.';
   acciones();
 }
 
-function acciones(){
-  if(!USR){el('acc').innerHTML='';return;}
-  const btns=[];
+/* «Lo que le toca hacer»: arriba, con botones grandes y en palabras claras */
+function pendientesDe(u){
+  const out=[];
   PUNTOS.forEach(pt=>{const m=hitosDe(pt.punto);
-    USR.hitos.filter(k=>PREV[k]!==undefined||k==='EMITIDA').forEach(k=>{
-      if(k==='EMITIDA')return;
+    u.hitos.forEach(k=>{
+      if(k==='EMITIDA'||PREV[k]===undefined)return;
       if(k==='ADELANTO_EMPATE'&&!esAdel())return;
       if(m[k]&&k!=='RECIBIDA')return;
-      if(!m[PREV[k]]&&USR.rol!=='SUPERVISOR')return;
-      const nm=nomH(k);
-      btns.push(`<button class="bx" data-k="${k}" data-p="${pt.punto}">${nm} · ${NOMBRE_PUNTO[pt.punto]||pt.punto}</button>`);});});
-  el('acc').innerHTML=(btns.length?btns.join(''):'<span class="nota">No hay hitos pendientes para su unidad en esta solicitud.</span>')
-    +(USR.rol==='SUPERVISOR'&&SOL?'<button class="bx" id="anSol" style="border-color:var(--rjt);color:var(--rjt)">Anular la solicitud emitida</button>':'');
-  el('acc').querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>abrir(b.dataset.k,b.dataset.p));
+      if(k==='RECIBIDA'&&m.RECIBIDA&&Number(m.RECIBIDA.q||0)>=pt.q)return;
+      if(!m[PREV[k]]&&u.rol!=='SUPERVISOR')return;
+      out.push({k,p:pt.punto});});});
+  const g=[];out.forEach(x=>{const y=x.k!=='RECIBIDA'&&g.find(z=>z.k===x.k);if(y)y.p.push(x.p);else g.push({k:x.k,p:[x.p]});});
+  return g;
+}
+function siguientePaso(){
+  for(const pt of PUNTOS){const c=pasosDe(pt.punto).find(x=>x.st==='cur');if(c)return {k:c.k,p:pt.punto};}
+  return null;
+}
+function acciones(){
+  const t=el('tarea'),sig=siguientePaso();
+  if(!USR){
+    t.hidden=!sig;if(sig)t.innerHTML=`<h2>Siguiente paso</h2><div class="t"><b>${nomH(sig.k)}</b>${PUNTOS.length>1?' en '+nomP(sig.p):''}. Lo registra <b>${PASOS[sig.k].u}</b>.<br>Si le toca a usted, entre con su clave arriba.</div>`;
+    return;}
+  const pend=pendientesDe(USR);
+  t.hidden=false;
+  t.innerHTML=`<h2>Lo que le toca hacer</h2>`+(pend.length
+    ?`<div class="t">En esta solicitud, ${USR.unidad} tiene ${pend.length===1?'un paso':pend.length+' pasos'} por registrar:</div>`+pend.map(x=>`<button class="big" data-k="${x.k}" data-p="${x.p.join(',')}">${PASOS[x.k].b}${PUNTOS.length>1?' · '+(x.p.length===PUNTOS.length&&x.p.length>1?'los '+x.p.length+' lugares':x.p.map(nomP).join(' y ')):''}<small>${PASOS[x.k].d}</small></button>`).join('')
+    :`<div class="t">En esta solicitud no hay nada pendiente para ${USR.unidad}.${sig?` El siguiente paso es <b>${nomH(sig.k).toLowerCase()}</b> y le toca a <b>${PASOS[sig.k].u}</b>.`:' La entrega está cerrada.'}</div>`)
+    +(USR.rol==='SUPERVISOR'&&SOL?'<button class="big sec" id="anSol">Anular esta solicitud emitida<small>Solo supervisores. Pide el motivo y queda en la bitácora.</small></button>':'');
+  t.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>abrir(b.dataset.k,b.dataset.p));
   const an=el('anSol');if(an)an.onclick=async()=>{
     const mot=prompt('Motivo de la anulación de la solicitud '+S+', entrega '+E+' (queda en la bitácora):');if(!mot||mot.trim().length<5)return;
     an.disabled=true;aviso('Anulando…');
@@ -169,7 +245,11 @@ const SES_K='seg_ses', LOC_K='seg_locales', COLA_K='seg_cola';
 try{const x=JSON.parse(localStorage.getItem(SES_K)||'null');if(x&&x.exp>Date.now())USR=x;else localStorage.removeItem(SES_K);}catch(e){}
 const leer=k=>{try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return []}}, guardarK=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 function locales(){const L=leer(LOC_K).filter(o=>Date.now()-o.t<36e5);guardarK(LOC_K,L);return L.filter(o=>o.FOLIO===S&&o.ENTREGA===E);}
-function verSes(){el('lbox').hidden=!!USR;el('lnota').hidden=!!USR;el('ses').hidden=!USR;if(USR)el('sesN').textContent=USR.nombre+' · '+USR.unidad;}
+function verSes(){el('lbox').hidden=!!USR;el('salir').hidden=!USR;
+  if(USR){const p=USR.nombre.split(/\s+/);el('av').textContent=((p[0]||'')[0]||'')+((p[p.length-1]||'')[0]||'');
+    const hasta=new Date(USR.exp).toLocaleTimeString('es-PA',{hour:'numeric',minute:'2-digit'});
+    el('who').innerHTML=`<b>Hola, ${USR.nombre.split(' ')[0]}</b><span>${USR.nombre} · ${USR.unidad}${USR.rol==='SUPERVISOR'?' · supervisor':''}<br>Su sesión sigue abierta en este equipo hasta las ${hasta}</span>`;}
+  else{el('av').textContent='?';el('who').innerHTML='<b>¿Quién registra?</b><span>Para consultar no necesita clave. Para registrar un paso, entre con su clave de SIGUELO (los 4 últimos dígitos de su cédula).</span>';}}
 el('salir').onclick=()=>{USR=null;try{localStorage.removeItem(SES_K)}catch(e){}verSes();acciones();};
 el('entrar').onclick=async()=>{const pin=el('pin').value.trim();if(!/^\d{4,6}$/.test(pin)){el('lmsg').className='msg e';el('lmsg').textContent='La clave tiene de 4 a 6 dígitos.';return;}
   el('lmsg').className='msg';el('lmsg').textContent='Verificando…';
@@ -178,9 +258,10 @@ el('entrar').onclick=async()=>{const pin=el('pin').value.trim();if(!/^\d{4,6}$/.
 el('pin').onkeydown=e=>{if(e.key==='Enter')el('entrar').click()};
 
 let CUR=null;
-function abrir(k,p){CUR={k,p};el('dT').textContent=nomH(k)+' · '+(NOMBRE_PUNTO[p]||p);
-  el('dS').textContent='Solicitud '+S+', entrega '+E+'. Registra: '+USR.nombre+' ('+USR.unidad+').';
-  el('dF').value=hoy();el('dF').max=hoy();el('dQw').hidden=k!=='RECIBIDA';el('dQ').value=(PUNTOS.find(x=>x.punto===p)||{}).q||'';el('dO').value='';el('dM').textContent='';el('dlg').showModal();}
+function abrir(k,p){const ps=String(p).split(',');CUR={k,ps};el('dT').textContent=PASOS[k].b||nomH(k);
+  el('dS').textContent='Solicitud '+S+', entrega '+E+'. Registra: '+USR.nombre+' ('+USR.unidad+'). '+PASOS[k].d;
+  el('dPs').innerHTML='<label>Lugar de entrega</label>'+(ps.length>1?ps.map(x=>`<label style="font-weight:400;display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" value="${x}" checked style="width:auto;min-height:0">${nomP(x)}</label>`).join(''):`<div>${nomP(ps[0])}</div>`);
+  el('dF').value=hoy();el('dF').max=hoy();el('dQw').hidden=k!=='RECIBIDA';el('dQ').value=(PUNTOS.find(x=>x.punto===ps[0])||{}).q||'';el('dO').value='';el('dM').textContent='';el('dlg').showModal();}
 el('dNo').onclick=()=>el('dlg').close();
 /* Registro inmediato: la pantalla se actualiza al instante y el envío corre detrás.
    Sin señal, queda en este equipo y se envía solo al volver la conexión. */
@@ -197,11 +278,18 @@ async function enviarCola(){if(!USR||enviarCola.o)return;enviarCola.o=1;
   finally{enviarCola.o=0;}}
 window.addEventListener('online',enviarCola);
 el('dSi').onclick=async()=>{
-  const d={hito:CUR.k,folio:S,entrega:E,oc:OC||((SOL||{}).OC)||'',punto:CUR.p,fecha:el('dF').value,cantidad:el('dQ').value,obs:el('dO').value,canal:'QR',idCliente:'Q'+Date.now()+Math.random().toString(36).slice(2,6)};
-  const o={HITO:d.hito,PUNTO:d.punto,FECHA_HITO:d.fecha,CANTIDAD:d.cantidad,USUARIO:USR.nombre,ESTADO:'VIGENTE',FOLIO:S,ENTREGA:E,idc:d.idCliente,pend:1,t:Date.now()};
-  EV.push(o);const L=leer(LOC_K);L.push(o);guardarK(LOC_K,L);el('dlg').close();pintar();aviso('Registrado. Enviando a SEGUIRE…');
-  const it={d,nombre:USR.nombre};
-  if(!navigator.onLine||(await enviar(it))==='red'){const C=leer(COLA_K);C.push(it);guardarK(COLA_K,C);aviso('Sin señal: el hito quedó guardado en este equipo y se enviará solo al volver la conexión.');}};
+  const ps=CUR.ps.length>1?[...el('dPs').querySelectorAll('input:checked')].map(x=>x.value):CUR.ps;
+  if(!ps.length){el('dM').className='msg e';el('dM').textContent='Marque al menos un lugar.';return;}
+  if(!el('dF').value){el('dM').className='msg e';el('dM').textContent='Ponga la fecha.';return;}
+  el('dlg').close();let sinRed=false;
+  for(const p of ps){
+    const d={hito:CUR.k,folio:S,entrega:E,oc:OC||((SOL||{}).OC)||'',punto:p,fecha:el('dF').value,cantidad:el('dQ').value,obs:el('dO').value,canal:'QR',idCliente:'Q'+Date.now()+Math.random().toString(36).slice(2,6)};
+    const o={HITO:d.hito,PUNTO:d.punto,FECHA_HITO:d.fecha,CANTIDAD:d.cantidad,USUARIO:USR.nombre,ESTADO:'VIGENTE',FOLIO:S,ENTREGA:E,idc:d.idCliente,pend:1,t:Date.now()};
+    EV.push(o);const L=leer(LOC_K);L.push(o);guardarK(LOC_K,L);pintar();aviso('Registrado. Enviando a SEGUIRE…');
+    const it={d,nombre:USR.nombre};
+    if(sinRed||!navigator.onLine||(await enviar(it))==='red'){sinRed=true;const C=leer(COLA_K);C.push(it);guardarK(COLA_K,C);}
+  }
+  if(sinRed)aviso('Sin señal: quedó guardado en este equipo y se enviará solo al volver la conexión.');};
 verSes();cargar();enviarCola();
 </script>
 </body>

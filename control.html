@@ -43,32 +43,51 @@ dialog::backdrop{background:rgba(0,0,0,.45)}dialog h3{margin:0 0 8px;font-size:1
 dialog label{display:block;font-size:13px;font-weight:600;margin:8px 0 4px}dialog input,dialog textarea{width:100%;min-height:34px;border:1px solid var(--bd);border-radius:6px;padding:0 8px;font:inherit;background:var(--pn);color:var(--tx)}
 dialog textarea{padding:6px 8px;min-height:56px}
 .msg{font-size:12px;font-weight:600}.msg.e{color:var(--rjt)}.msg.o{color:var(--okt)}
-#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#0c447c;color:#fff;padding:10px 16px;border-radius:12px;font-size:13.5px;font-weight:600;max-width:92vw;z-index:50}#toast.e{background:#a32d2d}[hidden]{display:none!important}</style>
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#0c447c;color:#fff;padding:10px 16px;border-radius:12px;font-size:13.5px;font-weight:600;max-width:92vw;z-index:50}#toast.e{background:#a32d2d}
+.perfil{background:var(--pn);border:1px solid var(--bd);border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.av{width:44px;height:44px;border-radius:50%;background:var(--az2);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;flex:none}
+.perfil .who{flex:1 1 300px}.perfil .who b{font-size:16px;display:block}.perfil .who span{font-size:12.5px;color:var(--tx3)}
+.perfil .login{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.perfil .login input{min-height:34px;border:1px solid var(--bd);border-radius:6px;padding:0 10px;font-size:15px;width:130px;letter-spacing:2px;background:var(--pn);color:var(--tx)}
+.kc .s{font-size:11.5px;line-height:1.3}
+.kc .l{font-size:13px}
+.ayuda{font-size:13px;color:var(--tx2);background:var(--azb);border-radius:8px;padding:8px 12px;line-height:1.45}
+td .l2{display:block;font-size:11.5px;color:var(--tx3);margin-top:2px}
+td .fch{display:grid;grid-template-columns:auto auto;gap:0 6px;font-size:12px;white-space:nowrap}td .fch i{font-style:normal;color:var(--tx3)}
+.ac{display:flex;flex-direction:column;gap:4px;min-width:150px}
+.ac .bx{min-height:32px;font-size:12.5px;width:100%}
+.ac a.bx{display:flex;align-items:center;justify-content:center;text-decoration:none}
+[hidden]{display:none!important}</style>
 </head>
 <body>
 <header>
   <img src="icons/icon-192.png" alt="" onerror="this.style.display='none'">
   <div class="ht"><h1>SEGUIRE · Control y Seguimiento</h1><div>Seguimiento Inteligente de Requisiciones · notificación, retiro, plazo de entrega e informe de recepción</div></div>
-  <span id="usr" style="font-size:12px"></span>
   <button class="hb" id="tema" aria-label="Cambiar tema">☀</button>
 </header>
 <main>
-  <div class="vh"><h2>Solicitudes de entrega por línea</h2><p>Cada línea es una solicitud por punto de entrega. El plazo de 30 días calendario corre desde el retiro. Lo de 2026 viene del histórico; lo de 2027 nace en el generador.</p><span class="nota" id="stamp"></span></div>
+  <div class="perfil" id="perfil">
+    <div class="av" id="av">?</div>
+    <div class="who" id="who"></div>
+    <div class="login" id="lbox"><input id="pin" type="password" inputmode="numeric" maxlength="6" placeholder="Clave" autocomplete="off"><button class="bx p" id="entrar">Entrar</button><span class="msg" id="lmsg"></span></div>
+    <button class="bx" id="salir" hidden>Salir</button>
+  </div>
+  <div class="ayuda" id="ayuda"></div>
+
   <div class="kp" id="kp"></div>
+  <div class="vh"><h2 id="vt">Solicitudes de entrega</h2><p>Cada fila es una entrega en un lugar (CEDIS o Unidad Ejecutora). Los 30 días de entrega empiezan el día que el proveedor retira la solicitud.</p><span class="nota" id="stamp"></span></div>
   <div class="pn">
     <div class="fl">
       <input id="q" type="search" placeholder="Buscar folio, orden, producto o proveedor" style="flex:1 1 280px">
       <select id="fTipo"><option value="">Solicitudes y adelantos</option><option value="SE">Solo solicitudes</option><option value="ADELANTO">Solo notas de adelanto</option></select>
-      <select id="fPunto"><option value="">Todos los puntos</option></select>
+      <select id="fPunto"><option value="">Todos los lugares</option></select>
       <select id="fAnio"><option value="">2026 y 2027</option><option>2027</option><option>2026</option></select>
       <span class="sp"></span>
       <button class="bx" id="xF">Excel de lo filtrado</button><button class="bx" id="xT">Excel completo</button>
     </div>
     <div class="nota" id="cnt"></div>
     <div class="tw"><table><thead><tr>
-      <th data-k="folio">Folio</th><th data-k="entrega">Entrega</th><th data-k="tipo">Tipo</th><th data-k="oc">Orden de compra</th><th data-k="desc">Producto</th><th data-k="prov">Proveedor</th>
-      <th data-k="punto">Punto</th><th data-k="qty">Cantidad</th><th data-k="saldo">Saldo</th><th data-k="emit">Emitida</th><th data-k="notif">Notificada</th><th data-k="retiro">Retirada</th>
-      <th data-k="dias">Reloj</th><th data-k="est">Estado</th><th>Acción</th></tr></thead><tbody id="tb"></tbody></table></div>
+      <th data-k="folio">Solicitud</th><th data-k="desc">Producto y proveedor</th><th data-k="oc">Orden de compra</th><th data-k="punto">Lugar de entrega</th>
+      <th data-k="qty">Cantidad</th><th data-k="emit">Fechas</th><th data-k="dias">Plazo de 30 días</th><th data-k="est">Estado</th><th>Qué hacer</th></tr></thead><tbody id="tb"></tbody></table></div>
   </div>
   <div class="nota">Fuentes del histórico: panel de tránsitos, libro de incumplimientos, informes de entrada de los tres CEDIS, Excel de adelantos, SisCOMP y entradas 561. Desde 2027 manda la bitácora única de SEGUIRE.</div>
 </main>
@@ -86,16 +105,23 @@ const API='https://script.google.com/macros/s/AKfycbwVw0ACNMhdN6d-JsI1lyP2iKHBVg
 const post=(action,data)=>fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,data})}).then(r=>r.json());
 const el=id=>document.getElementById(id), hoy=()=>new Date(Date.now()-5*3600e3).toISOString().slice(0,10);
 const fmt=d=>d?d.split('-').reverse().join('/'):'', n0=x=>Number(x||0).toLocaleString('es-PA');
-const PN={CDPA:'CEDIS Panamá',CDDI:'CEDIS Divisa',CDCH:'CEDIS Chiriquí'};
+let PN={CDPA:'CEDIS Panamá',CDDI:'CEDIS Divisa',CDCH:'CEDIS Chiriquí','SIN PUNTO':'Lugar no indicado en la fuente'};
+const nomP=p=>PN[p]||(/^UE \d{4}$/.test(p)?'Unidad Ejecutora '+p.slice(3):p);
 const getJ=u=>fetch(u+'?_='+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null);
 (()=>{try{const t=localStorage.getItem('seg_tema');if(t)document.documentElement.dataset.theme=t;}catch(e){}
  el('tema').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('seg_tema',t)}catch(e){}};})();
-let L=[], F='abiertas', SORT={k:'dias',d:-1}, USR=null;
-const KP=[['abiertas','Abiertas','Sin recepción completa','n'],['notificar','Por notificar','Emitidas sin notificación','a'],['retirar','Por retirar','Notificadas sin retiro','a'],
-  ['plazo','En plazo','Retiradas, dentro de 30 días','g'],['vencidas','Vencidas','Sin recepción después del plazo','r'],['adelantos','Notas de adelanto','Solicitudes provisionales abiertas','a'],['recibidas','Recibidas','Recepción completa','g']];
-
+let L=[], F='notificar', SORT={k:'dias',d:-1}, USR=null;
+const KP=[['notificar','Avisar al proveedor','Emitidas: el proveedor todavía no sabe que puede retirarlas.','a'],
+  ['retirar','Confirmar el retiro','Ya avisado; falta el día en que la retiró (ese día empiezan los 30 días).','a'],
+  ['plazo','En plazo de entrega','Retiradas y dentro de los 30 días.','g'],
+  ['vencidas','Vencidas sin recibir','Pasaron los 30 días y no ha llegado todo. Pasan a incumplimiento.','r'],
+  ['adelantos','Notas de adelanto abiertas','Solicitudes provisionales que esperan su orden firmada.','a'],
+  ['abiertas','Todas las abiertas','Todo lo que no se ha recibido completo.','n'],
+  ['recibidas','Recibidas','Entregas completas.','g']];
+const TIT={notificar:'Solicitudes para avisar al proveedor',retirar:'Solicitudes avisadas que falta confirmar el retiro',plazo:'Solicitudes en plazo de entrega',vencidas:'Solicitudes vencidas sin recibir',adelantos:'Notas de adelanto abiertas',abiertas:'Todas las solicitudes abiertas',recibidas:'Solicitudes recibidas'};
 async function cargar(){
-  const [reg,sol,bit]=await Promise.all([getJ('data/registro.json'),getJ('data/solicitudes_2027.json'),getJ('data/bitacora.json')]);
+  const [reg,sol,bit,lug]=await Promise.all([getJ('data/registro.json'),getJ('data/solicitudes_2027.json'),getJ('data/bitacora.json'),getJ('data/lugares.json')]);
+  if(lug)(lug.lugares||[]).forEach(x=>PN[x.p]=x.n);
   const ev={}; ((bit&&bit.eventos)||[]).filter(o=>o.ESTADO!=='ANULADO').forEach(o=>{const k=o.FOLIO+'|'+o.ENTREGA+'|'+o.PUNTO;(ev[k]=ev[k]||{})[o.HITO]=o.FECHA_HITO>(((ev[k]||{})[o.HITO])||'')?o.FECHA_HITO:ev[k][o.HITO];});
   const out=[];
   if(reg){const C=reg.cols;reg.rows.forEach(r=>{const x=Object.fromEntries(C.map((k,i)=>[k,r[i]]));
@@ -111,12 +137,12 @@ async function cargar(){
     else{x.dias=null;x.atraso=x.venc&&x.venc<hoy()&&!(x.saldo<=0)&&x.histEst!=='RECIBIDA'?Math.round((new Date(hoy())-new Date(x.venc))/864e5):null;}
     x.est=(x.saldo<=0||x.histEst==='RECIBIDA')?'recibida':(x.venc&&x.venc<hoy())?'vencida':x.retiro?'plazo':x.notif?'retirar':'notificar';});
   L=out;
-  [...new Set(L.map(x=>x.punto))].sort().forEach(p=>el('fPunto').insertAdjacentHTML('beforeend',`<option value="${p}">${PN[p]||p}</option>`));
+  [...new Set(L.map(x=>x.punto))].sort((a,b)=>nomP(a).localeCompare(nomP(b),'es')).forEach(p=>el('fPunto').insertAdjacentHTML('beforeend',`<option value="${p}">${nomP(p)}</option>`));
   pintar();
 }
-const ESTN={recibida:['Recibida','ok'],vencida:['Vencida','rj'],plazo:['En plazo','az'],retirar:['Por retirar','am'],notificar:['Por notificar','am']};
+const ESTN={recibida:['Recibida','ok'],vencida:['Vencida','rj'],plazo:['En plazo','az'],retirar:['Falta el retiro','am'],notificar:['Falta avisar','am']};
 function base(){const q=el('q').value.trim().toUpperCase(),t=el('fTipo').value,p=el('fPunto').value,a=el('fAnio').value;
-  return L.filter(x=>(!t||x.tipo===t)&&(!p||x.punto===p)&&(!a||x.anio===a)&&(!q||(x.folio+' '+x.oc+' '+x.desc+' '+x.prov+' '+x.plan).toUpperCase().includes(q)));}
+  return L.filter(x=>(!t||x.tipo===t)&&(!p||x.punto===p)&&(!a||x.anio===a)&&(!q||(x.folio+' '+x.oc+' '+x.desc+' '+x.prov+' '+x.plan+' '+nomP(x.punto)).toUpperCase().includes(q)));}
 const enF=(x,f)=>f==='abiertas'?x.est!=='recibida':f==='adelantos'?(x.tipo==='ADELANTO'&&x.est!=='recibida'):f==='recibidas'?x.est==='recibida':f==='plazo'?x.est==='plazo':f==='vencidas'?x.est==='vencida':f==='retirar'?x.est==='retirar':x.est==='notificar';
 function pintar(){
   const B=base();
@@ -124,32 +150,56 @@ function pintar(){
   el('kp').querySelectorAll('button').forEach(b=>b.onclick=()=>{F=b.dataset.k;pintar();});
   const R=B.filter(x=>enF(x,F)).sort((a,b)=>{const g=x=>SORT.k==='dias'?(x.dias??x.atraso??-1e9):(x[SORT.k]??-1e9);const va=g(a),vb=g(b);return (va>vb?1:va<vb?-1:0)*SORT.d;});
   el('cnt').textContent=n0(R.length)+' líneas'+(R.length>600?' · se muestran las primeras 600; use la búsqueda o descargue el Excel':'');
+  el('vt').textContent=TIT[F]||'Solicitudes de entrega';
   el('tb').innerHTML=R.slice(0,600).map((x,i)=>{const e=ESTN[x.est];
-    const reloj=x.dias!=null?`<span class="pill ${x.dias<=20?'ok':x.dias<=30?'am':'rj'}">día ${x.dias}</span>`:x.atraso!=null?`<span class="pill rj">${x.atraso} días tarde</span>`:'—';
+    const reloj=x.dias!=null?(x.recib?`<span class="pill ${x.dias<=30?'ok':'rj'}">${x.dias<=30?'a tiempo':'tarde'} · ${x.dias} días</span>`:`<span class="pill ${x.dias<=20?'ok':x.dias<=30?'am':'rj'}">día ${x.dias} de 30</span>`)
+      :x.atraso!=null?`<span class="pill rj">${x.atraso} días de atraso</span>`:'<span class="nota">empieza al retirar</span>';
     const acc=x.est==='notificar'?'NOTIFICADA':x.est==='retirar'?'RETIRADA':(x.est==='recibida'&&!x.inf&&x.anio==='2027')?'INFORME':'';
-    const qr=x.folio?`<a href="q.html?s=${encodeURIComponent(x.folio)}&e=${encodeURIComponent(x.entrega)}&oc=${encodeURIComponent(x.oc)}" target="_blank">ver</a>`:'';
-    return `<tr><td class="mono">${x.folio||'<span class="nota">por orden</span>'}</td><td class="num">${x.entrega||''}</td><td>${x.tipo==='ADELANTO'?'<span class="pill am">Adelanto</span>':'Solicitud'}</td><td class="mono">${x.oc||''}</td>
-      <td title="${(x.desc||'').replace(/"/g,'&quot;')}">${(x.desc||'').length>90?x.desc.slice(0,88)+'…':(x.desc||'')}${x.obs?`<div class="nota">${x.obs}</div>`:''}</td><td>${x.prov||''}</td><td>${PN[x.punto]||x.punto}</td><td class="num">${n0(x.qty)}</td><td class="num">${n0(x.saldo)}</td>
-      <td>${fmt(x.emit)}</td><td>${fmt(x.notif)}</td><td>${fmt(x.retiro)}</td><td>${reloj}</td><td><span class="pill ${e[1]}">${e[0]}</span></td>
-      <td>${acc?`<button class="bx s" data-i="${L.indexOf(x)}" data-h="${acc}">${acc==='NOTIFICADA'?'Notificar':acc==='RETIRADA'?'Retiro':'Informe'}</button> `:''}${qr}</td></tr>`;}).join('');
+    const qr=x.folio?`<a class="bx" href="q.html?s=${encodeURIComponent(x.folio)}&e=${encodeURIComponent(x.entrega)}&oc=${encodeURIComponent(x.oc)}" target="_blank">Abrir la solicitud</a>`:'<span class="nota">Sin número de nota en la fuente</span>';
+    return `<tr><td><b class="mono">${x.folio||'—'}</b><span class="l2">Entrega ${x.entrega||'sin número'}</span>${x.tipo==='ADELANTO'?'<span class="pill am">Nota de adelanto</span>':''}</td>
+      <td title="${(x.desc||'').replace(/"/g,'&quot;')}">${(x.desc||'').length>80?x.desc.slice(0,78)+'…':(x.desc||'')}<span class="l2">${x.prov||'Proveedor no indicado'}</span><span class="l2">Planificador: ${x.plan||'no indicado en la fuente'}</span>${x.obs?`<span class="l2" style="color:var(--amt)">${x.obs}</span>`:''}</td>
+      <td class="mono">${x.oc||'—'}</td><td>${nomP(x.punto)}</td>
+      <td class="num">${n0(x.qty)}${x.saldo>0&&x.saldo<x.qty?`<span class="l2">faltan ${n0(x.saldo)}</span>`:''}</td>
+      <td><div class="fch"><i>Emitida</i><span>${fmt(x.emit)||'—'}</span><i>Avisado</i><span>${fmt(x.notif)||'—'}</span><i>Retirada</i><span>${fmt(x.retiro)||'—'}</span></div></td>
+      <td>${reloj}</td><td><span class="pill ${e[1]}">${e[0]}</span></td>
+      <td><div class="ac">${acc?`<button class="bx p" data-i="${L.indexOf(x)}" data-h="${acc}">${acc==='NOTIFICADA'?'Avisar al proveedor':acc==='RETIRADA'?'Registrar el retiro':'Registrar el informe'}</button>`:''}${qr}</div></td></tr>`;}).join('');
   el('tb').querySelectorAll('button').forEach(b=>b.onclick=()=>abrir(L[+b.dataset.i],b.dataset.h));
 }
 document.querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{const k=th.dataset.k;SORT=SORT.k===k?{k,d:-SORT.d}:{k,d:1};pintar();});
 ['q','fTipo','fPunto','fAnio'].forEach(i=>el(i).oninput=pintar);
 let CUR=null;
-const HN={NOTIFICADA:'Proveedor notificado',RETIRADA:'Retirada por el proveedor',INFORME:'Informe de recepción'};
-function abrir(x,h){CUR={x,h};el('dT').textContent=HN[h]+' · '+x.folio+' · entrega '+(x.entrega||'—');el('dS').textContent=(PN[x.punto]||x.punto)+' · '+(x.desc||'');
+const HN={NOTIFICADA:'Avisar al proveedor',RETIRADA:'Registrar el retiro',INFORME:'Registrar el informe de recepción'};
+const HD={NOTIFICADA:'Registre el día en que le avisó al proveedor que la solicitud está lista para retirar.',RETIRADA:'Registre el día en que el proveedor retiró la solicitud. Desde ese día corren los 30 días.',INFORME:'Registre el informe de recepción para cerrar la entrega.'};
+function abrir(x,h){CUR={x,h};el('dT').textContent=HN[h]+' · solicitud '+x.folio+', entrega '+(x.entrega||'—');el('dS').textContent=nomP(x.punto)+' · '+(x.desc||'')+'. '+HD[h];
   el('dPw').hidden=!!USR;el('dSi').textContent=USR?'Registrar':'Entrar y registrar';el('dP').value='';el('dF').value=hoy();el('dF').max=hoy();el('dO').value='';el('dM').textContent='';el('dlg').showModal();}
 el('dNo').onclick=()=>el('dlg').close();
 /* Sesión de la jornada (12 h) compartida con la página del QR; registro inmediato con envío detrás. */
 const SES_K='seg_ses';
-try{const x=JSON.parse(localStorage.getItem(SES_K)||'null');if(x&&x.exp>Date.now()){USR=x;el('usr').textContent=x.nombre+' · '+x.unidad;}}catch(e){}
+try{const x=JSON.parse(localStorage.getItem(SES_K)||'null');if(x&&x.exp>Date.now())USR=x;}catch(e){}
+const BANDEJA={'Control y Seguimiento':'notificar','Compras y Fiscalización':'adelantos','Estadística y Proyección de Gestión':'vencidas','Kardex':'recibidas','CEDIS':'plazo','Planificación':'abiertas'};
+function verSes(){el('lbox').hidden=!!USR;el('salir').hidden=!USR;
+  if(USR){const p=USR.nombre.split(/\s+/);el('av').textContent=((p[0]||'')[0]||'')+((p[p.length-1]||'')[0]||'');
+    el('who').innerHTML=`<b>Hola, ${p[0]}</b><span>${USR.nombre} · ${USR.unidad}${USR.rol==='SUPERVISOR'?' · supervisor':''} · sesión abierta en este equipo hasta las ${new Date(USR.exp).toLocaleTimeString('es-PA',{hour:'numeric',minute:'2-digit'})}</span>`;
+    el('ayuda').innerHTML=USR.unidad==='Control y Seguimiento'
+      ?'<b>Su trabajo aquí, en orden:</b> 1) <b>Avisar al proveedor</b> de cada solicitud emitida. 2) <b>Registrar el retiro</b> el día que el proveedor se la lleva: ahí empiezan los 30 días. 3) Revisar las <b>vencidas</b>: pasan a incumplimiento. Cada botón «Qué hacer» registra el paso en la bitácora con su nombre.'
+      :'Está viendo el tablero de Control y Seguimiento. Los botones de registro solo aceptan los pasos que le tocan a su unidad ('+USR.unidad+').';}
+  else{el('av').textContent='?';el('who').innerHTML='<b>Entre con su clave</b><span>Es la misma de SIGUELO (los 4 últimos dígitos de su cédula). Sin clave puede consultar, pero no registrar.</span>';
+    el('ayuda').innerHTML='Este tablero muestra en qué paso va cada solicitud de entrega: <b>avisar al proveedor → registrar el retiro → 30 días para entregar → recibida</b>. Elija una tarjeta para ver esa lista.';}}
+el('salir').onclick=()=>{USR=null;try{localStorage.removeItem(SES_K)}catch(e){}verSes();pintar();};
+el('entrar').onclick=async()=>{const pin=el('pin').value.trim();if(!/^\d{4,6}$/.test(pin)){el('lmsg').className='msg e';el('lmsg').textContent='La clave tiene de 4 a 6 dígitos.';return;}
+  el('lmsg').className='msg';el('lmsg').textContent='Verificando…';
+  try{const r=await post('regLogin',{pin});if(!r.success)throw new Error(r.error);USR={...r,pin,exp:Date.now()+12*36e5};try{localStorage.setItem(SES_K,JSON.stringify(USR))}catch(e){}
+    el('lmsg').textContent='';el('pin').value='';F=BANDEJA[USR.unidad]||F;verSes();pintar();}
+  catch(e){el('lmsg').className='msg e';el('lmsg').textContent=e.message||'No se pudo verificar la clave.';}};
+el('pin').onkeydown=e=>{if(e.key==='Enter')el('entrar').click()};
+if(USR)F=BANDEJA[USR.unidad]||F;
+verSes();
 function aviso(m,err){const t=el('toast');t.textContent=m;t.className=err?'e':'';t.hidden=false;clearTimeout(aviso.t);aviso.t=setTimeout(()=>t.hidden=true,err?8000:3500);}
 function aplicar(x,h,f){if(h==='NOTIFICADA')x.notif=f;if(h==='RETIRADA')x.retiro=f;if(h==='INFORME')x.inf=f;
   x.est=x.est==='notificar'&&h==='NOTIFICADA'?'retirar':x.est==='retirar'&&h==='RETIRADA'?'plazo':x.est;if(x.retiro){x.dias=Math.round((new Date(hoy())-new Date(x.retiro))/864e5);}}
 el('dSi').onclick=async()=>{const b=el('dSi');
   if(!USR){const pin=el('dP').value.trim();b.disabled=true;el('dM').className='msg';el('dM').textContent='Verificando la clave…';
-    try{const r=await post('regLogin',{pin});if(!r.success)throw new Error(r.error);USR={...r,pin,exp:Date.now()+12*36e5};try{localStorage.setItem(SES_K,JSON.stringify(USR))}catch(e){}el('usr').textContent=r.nombre+' · '+r.unidad;}
+    try{const r=await post('regLogin',{pin});if(!r.success)throw new Error(r.error);USR={...r,pin,exp:Date.now()+12*36e5};try{localStorage.setItem(SES_K,JSON.stringify(USR))}catch(e){}verSes();}
     catch(e){el('dM').className='msg e';el('dM').textContent=e.message||'No se pudo verificar la clave.';b.disabled=false;return;}
     b.disabled=false;}
   if(!(USR.hitos||[]).includes(CUR.h)){el('dM').className='msg e';el('dM').textContent='Su unidad ('+USR.unidad+') no registra este hito.';return;}
@@ -159,14 +209,14 @@ el('dSi').onclick=async()=>{const b=el('dSi');
   catch(e){r={success:false,error:'Sin conexión. Vuelva a registrarlo cuando tenga señal'};}
   if(r.success){aviso('Guardado en la bitácora.');return;}
   Object.assign(x,antes);pintar();aviso('No se registró: '+(r.error||'error')+'.',true);
-  if(/clave|inactivo/i.test(r.error||'')){USR=null;try{localStorage.removeItem(SES_K)}catch(e){}el('usr').textContent='';}};
+  if(/clave|inactivo/i.test(r.error||'')){USR=null;try{localStorage.removeItem(SES_K)}catch(e){}verSes();}};
 async function excel(rows,nombre){
   const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Solicitudes');
   ws.mergeCells('A1:N1');ws.getCell('A1').value='CAJA DE SEGURO SOCIAL · DIRECCIÓN NACIONAL DE LOGÍSTICA';ws.getCell('A1').font={bold:true,size:13,color:{argb:'FF0C447C'}};
   ws.mergeCells('A2:N2');ws.getCell('A2').value='SEGUIRE · Control y Seguimiento · '+nombre+' · '+fmt(hoy());ws.getCell('A2').font={bold:true,size:11};
-  const H=['Folio','Entrega','Tipo','Orden de compra','Producto','Proveedor','Planificador','Punto','Cantidad','Saldo','Emitida','Notificada','Retirada','Días de reloj','Estado'];
+  const H=['Solicitud','Entrega','Tipo','Orden de compra','Producto','Proveedor','Planificador','Lugar de entrega','Cantidad','Saldo','Emitida','Notificada','Retirada','Días de reloj','Estado'];
   ws.addRow([]);const hr=ws.addRow(H);hr.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF0C447C'}};c.alignment={wrapText:true,vertical:'middle'}});
-  rows.forEach(x=>ws.addRow([x.folio,x.entrega,x.tipo==='ADELANTO'?'Nota de adelanto':'Solicitud',x.oc,x.desc,x.prov,x.plan,PN[x.punto]||x.punto,x.qty,x.saldo,fmt(x.emit),fmt(x.notif),fmt(x.retiro),x.dias??(x.atraso!=null?x.atraso+' tarde':''),ESTN[x.est][0]]));
+  rows.forEach(x=>ws.addRow([x.folio,x.entrega,x.tipo==='ADELANTO'?'Nota de adelanto':'Solicitud',x.oc,x.desc,x.prov,x.plan||'No indicado',nomP(x.punto),x.qty,x.saldo,fmt(x.emit),fmt(x.notif),fmt(x.retiro),x.dias??(x.atraso!=null?x.atraso+' tarde':''),ESTN[x.est][0]]));
   [14,8,14,14,42,30,20,16,11,11,11,11,11,10,13].forEach((w,i)=>ws.getColumn(i+1).width=w);ws.views=[{state:'frozen',ySplit:4}];ws.autoFilter={from:'A4',to:'O4'};
   const buf=await wb.xlsx.writeBuffer(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf]));a.download='SEGUIRE Control y Seguimiento '+nombre+' '+hoy()+'.xlsx';a.click();}
 el('xF').onclick=()=>excel(base().filter(x=>enF(x,F)),'vista filtrada');
