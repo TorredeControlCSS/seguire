@@ -159,6 +159,9 @@ def main():
         t = l['provs'].get('T')
         if t and l['prov'] and nprov(t) != nprov(l['prov']):
             l['obs'] = (l['obs'] + ' · ' if l['obs'] else '') + 'Proveedor distinto en el panel de tránsitos: ' + t
+    # Filas vacías o de totales de las fuentes (sin orden, sin nota numérica y sin código, o nota «*»): no son líneas
+    vacias = [k for k, l in L.items() if (not l['oc'] and not re.fullmatch(r'\d+', str(l['nota'] or '')) and not l['cod']) or l['nota'] == '*']
+    for k in vacias: del L[k]
     # Estado de cada línea
     out = []
     for l in L.values():
@@ -193,7 +196,7 @@ def main():
         o['m561'] = round(x['v'], 2); o['sit561'] = x['sit']
     meta = dict(fuente='Registro maestro SEGUIRE · histórico 2026 · un solo motor de empate (orden + código + punto + nota)',
                 corte=corte, generado=dt.datetime.now().strftime('%Y-%m-%d %H:%M'), lineas=len(out), ordenes=len(O),
-                recepcionesSinLinea=len(sin_linea), estados=dict(collections.Counter(r[19] for r in out)),
+                recepcionesSinLinea=len(sin_linea), filasVaciasDescartadas=len(vacias), estados=dict(collections.Counter(r[19] for r in out)),
                 fuentes={'T': 'Panel de tránsitos', 'L': 'Libro de incumplimientos', 'E': 'Informes de entrada de los CEDIS',
                          'A': 'Excel de adelantos', 'S': 'SisCOMP', 'K': 'Entradas 561 sin regularizar'})
     os.makedirs(os.path.join(a.seguire, 'data'), exist_ok=True)
