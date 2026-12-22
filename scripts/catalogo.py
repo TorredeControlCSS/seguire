@@ -17,29 +17,8 @@ import argparse, json, os, re, collections, datetime as dt
 CEDIS = [('CDPA', 'CEDIS Panamá', 'CEDI - PANAMÁ'), ('CDDI', 'CEDIS Divisa', 'CEDI - DIVISA'),
          ('CDCH', 'CEDIS Chiriquí', 'CEDI - CHIRIQUÍ')]
 
-# Unidades Ejecutoras con código (mapa de SIGUELO, panel de Kardex) y nombre para leer
-UE = {
-    '2017': 'Hospital Dr. Rafael Estévez (Aguadulce)', '3002': 'Hospital Manuel Amador Guerrero (Colón)',
-    '3003': 'Policlínica Dr. Hugo Spadafora (Colón)', '3004': 'Policlínica de Sabanitas',
-    '3007': 'Policlínica de Nuevo San Juan', '3009': 'ULAPS de Portobelo',
-    '6001': 'Hospital Dr. Gustavo Nelson Collado (Chitré)', '8028': 'Policlínica Dr. Blas D. Gómez Chetro (Arraiján)',
-    '8029': 'Policlínica Dr. Generoso Guardia (Santa Librada)', '8030': 'Hospital Hogar de la Esperanza',
-    '8031': 'Complejo Hospitalario Dr. Arnulfo Arias Madrid', '8034': 'ULAPS Máximo Herrera (Hipódromo)',
-    '8035': 'Policlínica Manuel Ferrer Valdés (Pediátrica)', '8036': 'Policlínica Presidente Remón (Calle 17)',
-    '8037': 'Policlínica Carlos N. Brin (San Francisco)', '8039': 'Policlínica Manuel María Valdés (San Miguelito)',
-    '8040': 'Policlínica Alejandro de la Guardia (Betania)', '8045': 'Policlínica Santiago Barraza (La Chorrera)',
-    '8046': 'Policlínica Juan Vega Méndez (San Carlos)', '8047': 'Hospital Regional de Chepo',
-    '8056': 'Policlínica Joaquín J. Vallarino (Juan Díaz)', '8058': 'Policlínica de Cañita',
-    '8063': 'ULAPS San Cristóbal (Prof. Carlos Velarde)', '8066': 'CAPPS Torrijos Carter',
-    '8068': 'ULAPS Las Cumbres (Dr. Edilberto Culiolis)', '8071': 'ULAPS Guadalupe',
-    '8072': 'ULAPS San José', '8073': 'ULAPS Vista Alegre (Arraiján)', '8082': 'CAPPS Pedregal',
-    '8083': 'CAPPS Las Acacias (Plaza Tocumen)', '8084': 'CAPPS Mañanitas (Los Nogales)',
-    '8085': 'CAPPS de Capira', '8088': 'CAPPS El Tecal', '8093': 'Hospital Dra. Susana Jones Cano',
-    '8094': 'Hospital de Especialidades Pediátricas Omar Torrijos Herrera', '8099': 'CAPPS Vacamonte',
-    '8105': 'Policlínica de San Antonio', '8106': 'Hospital Irma de Lourdes Tzanetatos',
-    '8107': 'Ciudad de la Salud',
-}
-SIN_CODIGO = {'POL MANUEL ROJAS': 'Policlínica Manuel Rojas (Aguadulce)'}
+# Unidades Ejecutoras: código, nombre, región y CEDIS que la suple — data/ue_maestro.json
+# (leído del Drive: ASIGNACIONES_F8_MAESTRO cruzado con MAESTROS_DINALOG)
 
 PLANIFICADORES = ['Simón Sotillo', 'Vladimir De León', 'Fernando Calderón', 'William Pui', 'Nohelia Sánchez',
                   'Orlando Cerrud', 'Lorena Montero', 'Marisol Flores', 'Dax Castro', 'Yaricell Rivera',
@@ -68,9 +47,9 @@ def main():
 
     # Lugares: CEDIS, UE con código y lo que aparezca en el registro
     lug = [dict(p=p, n=n, h=h, t='CEDIS') for p, n, h in CEDIS]
-    for c, n in sorted(UE.items(), key=lambda x: x[1]):
-        lug.append(dict(p='UE ' + c, n=n, h=n.upper() + ' (UE ' + c + ')', t='UE'))
-    for p, n in SIN_CODIGO.items(): lug.append(dict(p=p, n=n, h=n.upper(), t='UE'))
+    UE = json.load(open(D('ue_maestro.json')))['ue']
+    for c, x in sorted(UE.items(), key=lambda x: x[1]['n']):
+        lug.append(dict(p='UE ' + c, n=x['n'], h=x['n'].upper() + ' (UE ' + c + ')', t='UE', r=x['region'], ce=x['cedis']))
     vistos = {x['p'] for x in lug}
     for p in sorted({r[RC['punto']] for r in reg['rows']} - vistos):
         if p == 'SIN PUNTO': continue

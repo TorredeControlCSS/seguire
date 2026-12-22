@@ -17,7 +17,7 @@ import json, re, sys
 
 # Abreviaturas del libro de Control y Seguimiento → punto de entrega
 ABREV = {'POL JJ': 'UE 8056', 'POL SAM M': 'UE 8039', 'SM': 'UE 8039', 'HEP': 'UE 8094',
-         'POL AGUA': 'POL MANUEL ROJAS'}
+         'POL AGUA': 'UE 2007', 'POL MANUEL ROJAS': 'UE 2007'}
 POR_CONFIRMAR = {'POL SSANTIAGO'}
 
 # Iniciales y variantes de nombre → nombre completo (lista de RH, TRZ_USUARIOS)

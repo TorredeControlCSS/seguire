@@ -1,0 +1,447 @@
+{
+"_meta": {
+"fuente": "Drive: ASIGNACIONES_F8_MAESTRO (REQUISICIONES_F8 y F8_HISTORICO_REPARADO: COD_UE y punto de información) cruzado con MAESTROS_DINALOG (MAESTROS_ALIAS_UE: nombre canónico, región y CEDIS que suple)",
+"leido": "2026-12-22",
+"unidades": 73
+},
+"ue": {
+"1002": {
+"n": "Hospital Dr. Raúl Dávila Mena (Changuinola)",
+"canon": "HOSP.CHANGUINOLA",
+"region": "Bocas del Toro",
+"cedis": "CEDIS Chiriquí"
+},
+"1004": {
+"n": "Hospital Almirante",
+"canon": "HOSP. ALMIRANTE",
+"region": "Bocas del Toro",
+"cedis": "CEDIS Chiriquí"
+},
+"1007": {
+"n": "Policlínica Guabito",
+"canon": "POL. GUABITO",
+"region": "Bocas del Toro",
+"cedis": "CEDIS Chiriquí"
+},
+"1010": {
+"n": "ULAPS Juan Aguilar (Las Tablas)",
+"canon": "ULAPS LAS TABLAS",
+"region": "Bocas del Toro",
+"cedis": "CEDIS Chiriquí"
+},
+"1011": {
+"n": "Hospital Chiriqui Grande",
+"canon": "HOSP. CHIRIQUI G",
+"region": "Bocas del Toro",
+"cedis": "CEDIS Chiriquí"
+},
+"2003": {
+"n": "Policlínica Dr. Manuel Paulino Ocaña (Penonomé)",
+"canon": "POL. P. OCAÑA",
+"region": "Coclé",
+"cedis": "CEDIS Divisa"
+},
+"2005": {
+"n": "Policlínica San Juan de Dios (Natá)",
+"canon": "POL S. JUAN NATA",
+"region": "Coclé",
+"cedis": "CEDIS Divisa"
+},
+"2007": {
+"n": "Policlínica Dr. Manuel de Jesús Rojas (Aguadulce)",
+"canon": "POL MANUEL ROJAS",
+"region": "Coclé",
+"cedis": "CEDIS Divisa"
+},
+"2017": {
+"n": "Hospital Regional Dr. Rafael Estévez (Aguadulce)",
+"canon": "RAFAEL ESTEVEZ",
+"region": "Coclé",
+"cedis": "CEDIS Divisa"
+},
+"2018": {
+"n": "CAPPS La Pintada",
+"canon": "CAPPS LA PINTADA",
+"region": "Coclé",
+"cedis": "CEDIS Divisa"
+},
+"3002": {
+"n": "Hospital Dr. Manuel Amador Guerrero",
+"canon": "HOSP. MANUEL AMADOR G.",
+"region": "Colón",
+"cedis": "CEDIS Panamá"
+},
+"3003": {
+"n": "Policlínica Dr. Hugo Spadafora",
+"canon": "POL. HUGO SPADAFORA",
+"region": "Colón",
+"cedis": "CEDIS Panamá"
+},
+"3004": {
+"n": "Policlínica Laurencio Jaén Ocaña (Sabanitas)",
+"canon": "POL. DE SABANITAS",
+"region": "Colón",
+"cedis": "CEDIS Panamá"
+},
+"3007": {
+"n": "Policlínica Nuevo San Juan",
+"canon": "POL. DE NUEVO SAN JUAN",
+"region": "Colón",
+"cedis": "CEDIS Panamá"
+},
+"3009": {
+"n": "ULAPS Portobelo",
+"canon": "ULAPS PORTOBELO",
+"region": "Colón",
+"cedis": "CEDIS Panamá"
+},
+"4002": {
+"n": "Hospital Regional Dr. Rafael Hernández L. (David)",
+"canon": "HOSP RAF HERNANDEZ",
+"region": "Chiriquí",
+"cedis": "CEDIS Chiriquí"
+},
+"4004": {
+"n": "Policlínica Especializada Dr. Gustavo Adolfo Ross (David)",
+"canon": "GUSTAVO A. ROSS",
+"region": "Chiriquí",
+"cedis": "CEDIS Chiriquí"
+},
+"4006": {
+"n": "Policlínica Básica Dr. Ernesto Perez Balladares (Boquete)",
+"canon": "POL E BALLADARES",
+"region": "Chiriquí",
+"cedis": "CEDIS Chiriquí"
+},
+"4007": {
+"n": "CAPPS Baru",
+"canon": "",
+"region": "Chiriquí",
+"cedis": "CEDIS Chiriquí"
+},
+"4008": {
+"n": "Policlínica Especializada Dr. Pablo Espinosa (Bugaba)",
+"canon": "POL. P. ESPINOSA",
+"region": "Chiriquí",
+"cedis": "CEDIS Chiriquí"
+},
+"4011": {
+"n": "Hospital Dionisio Arrocha",
+"canon": "HOSP. D. ARROCHA",
+"region": "Chiriquí",
+"cedis": "CEDIS Chiriquí"
+},
+"4016": {
+"n": "Policlínica Básica de Divalá",
+"canon": "POL. DIVALA",
+"region": "Chiriquí",
+"cedis": "CEDIS Chiriquí"
+},
+"4018": {
+"n": "ULAPS Volcan",
+"canon": "ULAPS VOLCAN",
+"region": "Chiriquí",
+"cedis": "CEDIS Chiriquí"
+},
+"4021": {
+"n": "Policlínica Especializada Dr. Rodrigo Hidalgo González",
+"canon": "Policlínica Dr. Rodrigo Hidalgo González",
+"region": "Chiriquí",
+"cedis": "CEDIS Chiriquí"
+},
+"4022": {
+"n": "ULAPS de Dolega",
+"canon": "ULAPS DOLEGA",
+"region": "Chiriquí",
+"cedis": "CEDIS Chiriquí"
+},
+"6001": {
+"n": "Hospital Dr. Gustavo Nelson Collado (Chitré)",
+"canon": "HOSP G N COLLADO",
+"region": "Herrera",
+"cedis": "CEDIS Divisa"
+},
+"6003": {
+"n": "Policlínica Dr. Roberto Ramírez de Diego (Chitré)",
+"canon": "POL R R DE DIEGO",
+"region": "Herrera",
+"cedis": "CEDIS Divisa"
+},
+"6008": {
+"n": "CAPPS Los Pozos",
+"canon": "CAPPS LOS POZOS",
+"region": "Herrera",
+"cedis": "CEDIS Divisa"
+},
+"6009": {
+"n": "CAPPS Santa Maria",
+"canon": "CAPPS SANTA MARIA",
+"region": "Herrera",
+"cedis": "CEDIS Divisa"
+},
+"6010": {
+"n": "CAPPS Ocú",
+"canon": "CAPPS OCU",
+"region": "Herrera",
+"cedis": "CEDIS Divisa"
+},
+"6011": {
+"n": "CAPPS Pesé",
+"canon": "CAPPS PESE",
+"region": "Herrera",
+"cedis": "CEDIS Divisa"
+},
+"7004": {
+"n": "Policlínica Dr. Miguel Cárdenas Barahona (Las Tablas)",
+"canon": "POL. M. CARDENAS",
+"region": "Los Santos",
+"cedis": "CEDIS Divisa"
+},
+"7010": {
+"n": "Hospital San Juan de Dios (La Villa de los Santos)",
+"canon": "SAN JUAN DE DIOS (VILLA DE LOS SANTOS)",
+"region": "Los Santos",
+"cedis": "CEDIS Divisa"
+},
+"7012": {
+"n": "CAPPS Tonosí",
+"canon": "CAPPS DE TONOSI",
+"region": "Los Santos",
+"cedis": "CEDIS Divisa"
+},
+"7013": {
+"n": "CAPPS Pedasi",
+"canon": "CAPPS DE PEDASI",
+"region": "Los Santos",
+"cedis": "CEDIS Divisa"
+},
+"7014": {
+"n": "CAPPS Guararé",
+"canon": "CAPPS DE GUARARE",
+"region": "Los Santos",
+"cedis": "CEDIS Divisa"
+},
+"7015": {
+"n": "CAPPS Macaracas",
+"canon": "CAPPS MACARACAS",
+"region": "Los Santos",
+"cedis": "CEDIS Divisa"
+},
+"7016": {
+"n": "Coordinacion los Santos",
+"canon": "COORDINACION LOS SANTOS",
+"region": "Herrera",
+"cedis": "CEDIS Divisa"
+},
+"8028": {
+"n": "Policlínica Dr. Blas Gómez Chetro (Arraiján)",
+"canon": "DR. BLAS GÓMEZ CHETRO (ARRAIJÁN)",
+"region": "Panamá Oeste",
+"cedis": "CEDIS Panamá"
+},
+"8029": {
+"n": "Policlínica Don Generoso Guardia (Santa Librada)",
+"canon": "POL. GENEROSO GUARDIA (STA. LIBRADA)",
+"region": "Panamá",
+"cedis": "CEDIS Panamá"
+},
+"8030": {
+"n": "Hospital Hogar de la Esperanza (Veracruz)",
+"canon": "HOSP H ESPERANZA",
+"region": "Panamá Oeste",
+"cedis": "CEDIS Panamá"
+},
+"8031": {
+"n": "Complejo Hospitalario Dr. Arnulfo Arias Madrid",
+"canon": "C. H. M. DR. ARNULFO ARIAS MADRID",
+"region": "Panamá",
+"cedis": "CEDIS Panamá"
+},
+"8034": {
+"n": "ULAPS Máximo Herrera (Hipódromo)",
+"canon": "ULAPS MAXIMO HERRERA (HIPODROMO)",
+"region": "Panamá",
+"cedis": "CEDIS Panamá"
+},
+"8035": {
+"n": "Policlínica Dr. Manuel Ferrer Valdés (Calle 25, Calidonia)",
+"canon": "POL. MANUEL FERRER VALDES (PEDIATRICA)",
+"region": "Panamá",
+"cedis": "CEDIS Panamá"
+},
+"8036": {
+"n": "Policlínica Presidente Remón (Calle 17)",
+"canon": "POL. PRESIDENTE REMON (CALLE 17)",
+"region": "Panamá",
+"cedis": "CEDIS Panamá"
+},
+"8037": {
+"n": "Policlínica Dr. Carlos N. Brin (San Francisco)",
+"canon": "POL. CARLOS N. BRIN (SAN FRANCISCO)",
+"region": "Panamá",
+"cedis": "CEDIS Panamá"
+},
+"8039": {
+"n": "Policlínica Lic. Manuel María Valdés (San Miguelito)",
+"canon": "POL. MANUEL MARIA VALDES (SAN MIGUELITO)",
+"region": "Panamá",
+"cedis": "CEDIS Panamá"
+},
+"8040": {
+"n": "Policlínica Don Alejandro de la Guardia Hijo (Betania)",
+"canon": "POL. ALEJANDRO DE LA GUARDIA (BETHANIA)",
+"region": "Panamá",
+"cedis": "CEDIS Panamá"
+},
+"8045": {
+"n": "Policlínica Dr. Santiago Barraza (Chorrera)",
+"canon": "POL. SANTIAGO BARRAZA (CHORRERA)",
+"region": "Panamá Oeste",
+"cedis": "CEDIS Panamá"
+},
+"8046": {
+"n": "Policlínica Dr. Juan Vega Méndez (San Carlos)",
+"canon": "POL. JUAN VEGA M. (SAN CARLOS)",
+"region": "Panamá Oeste",
+"cedis": "CEDIS Panamá"
+},
+"8047": {
+"n": "Hospital Regional de Chepo",
+"canon": "HOSP. DE CHEPO",
+"region": "Panamá",
+"cedis": "CEDIS Panamá"
+},
+"8056": {
+"n": "Policlínica Don Joaquín José Vallarino (Juan Díaz)",
+"canon": "POL. JOAQUIN J. VALLARINO (JUAN DIAZ)",
+"region": "Panamá",
+"cedis": "CEDIS Panamá"
+},
+"8058": {
+"n": "Policlínica Cañitas",
+"canon": "POL. DE CAÑITA",
+"region": "Panamá",
+"cedis": "CEDIS Panamá"
+},
+"8063": {
+"n": "ULAPS Prof. Carlos Velarde (San Cristóbal)",
+"canon": "ULAPS - SAN CRISTOBAL (PROF. CARLOS VELARDE)",
+"region": "Panamá",
+"cedis": "CEDIS Panamá"
+},
+"8066": {
+"n": "CAPPS Torrijos Carter",
+"canon": "CAPPS TORRIJOS CARTER",
+"region": "Panamá",
+"cedis": "CEDIS Panamá"
+},
+"8068": {
+"n": "ULAPS Dr. Edilberto Culiolis (Las Cumbres)",
+"canon": "ULAPS - LAS CUMBRES (DR. EDILBERTO CULIOLIS)",
+"region": "Panamá",
+"cedis": "CEDIS Panamá"
+},
+"8071": {
+"n": "ULAPS Guadalupe (La Chorrera)",
+"canon": "ULAPS- GUADALUPE",
+"region": "Panamá Oeste",
+"cedis": "CEDIS Panamá"
+},
+"8072": {
+"n": "ULAPS San José",
+"canon": "ULAPS SAN JOSE",
+"region": "Panamá Oeste",
+"cedis": "CEDIS Panamá"
+},
+"8073": {
+"n": "ULAPS Vista Alegre",
+"canon": "ULAPS VISTA ALEGRE (ARRAIJAN)",
+"region": "Panamá Oeste",
+"cedis": "CEDIS Panamá"
+},
+"8082": {
+"n": "CAPPS Pedregal",
+"canon": "CAPPS PEDREGAL",
+"region": "Panamá",
+"cedis": "CEDIS Panamá"
+},
+"8083": {
+"n": "CAPPS Las Acacias (Plaza Tocumen)",
+"canon": "CAPPS LAS ACACIAS (PLAZA TOCUMEN)",
+"region": "Panamá",
+"cedis": "CEDIS Panamá"
+},
+"8084": {
+"n": "CAPPS Los Nogales",
+"canon": "CAPPS MAÑANITAS (LOS NOGALES)",
+"region": "Panamá",
+"cedis": "CEDIS Panamá"
+},
+"8085": {
+"n": "CAPPS Capira",
+"canon": "CAPPS DE CAPIRA",
+"region": "Panamá Oeste",
+"cedis": "CEDIS Panamá"
+},
+"8088": {
+"n": "CAPPS El Tecal",
+"canon": "CAPPS EL TECAL",
+"region": "Panamá Oeste",
+"cedis": "CEDIS Panamá"
+},
+"8093": {
+"n": "Hospital Susana Jones Cano (Villa Lucre)",
+"canon": "HOSP. DRA. SUSANA JONES CANO",
+"region": "Panamá",
+"cedis": "CEDIS Panamá"
+},
+"8094": {
+"n": "Hospital de Especialidades Pediátricas (HEPOTH)",
+"canon": "ESPECIALIDADES PEDIATRICAS (HEPOTH)",
+"region": "Panamá",
+"cedis": "CEDIS Panamá"
+},
+"8099": {
+"n": "CAPPS Vacamonte",
+"canon": "CAPPS VACAMONTE",
+"region": "Panamá Oeste",
+"cedis": "CEDIS Panamá"
+},
+"8105": {
+"n": "Policlínica Dra. Cecilia Guerra (San Antonio)",
+"canon": "POLICLINICA DE SAN ANTONIO",
+"region": "Panamá",
+"cedis": "CEDIS Panamá"
+},
+"8106": {
+"n": "Hospital Irma de Lourdes Tzanetatos (24 de Diciembre)",
+"canon": "HOSP. IRMA DE LOURDES TZANETATOS",
+"region": "Panamá",
+"cedis": "CEDIS Panamá"
+},
+"8107": {
+"n": "Ciudad de la Salud",
+"canon": "CIUDAD DE LA SALUD",
+"region": "Panamá",
+"cedis": "CEDIS Panamá"
+},
+"9004": {
+"n": "Hospital Dr. Ezequiel Abadía (Soná)",
+"canon": "HOSP. E. ABADIA",
+"region": "Veraguas",
+"cedis": "CEDIS Divisa"
+},
+"9013": {
+"n": "Policlínica Dr. Horacio Díaz Gómez (Santiago)",
+"canon": "POL. HORACIO DIAZ GOMEZ (SANTIAGO)",
+"region": "Veraguas",
+"cedis": "CEDIS Divisa"
+},
+"9019": {
+"n": "CAPPS Zapotillo",
+"canon": "CAPPS ZAPOTILLO",
+"region": "Veraguas",
+"cedis": "CEDIS Divisa"
+}
+}
+}
