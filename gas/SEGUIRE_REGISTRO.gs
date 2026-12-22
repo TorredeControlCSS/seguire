@@ -97,7 +97,9 @@ function regPost_(payload) {
 
 function regLibro_() {
   var props = PropertiesService.getScriptProperties(), id = props.getProperty('REG_LIBRO_ID');
-  if (id) { try { return SpreadsheetApp.openById(id); } catch (e) { Logger.log('REG_LIBRO_ID inválido: ' + e); } }
+  if (id) {   // si el libro existe pero no se puede abrir, se detiene: nunca se crea otro y se pierde la bitácora
+    try { return SpreadsheetApp.openById(id); } catch (e) { throw new Error('Sin acceso al libro «' + REG_LIBRO_NOMBRE + '» (' + id + '). Compártalo con la cuenta que ejecuta el script.'); }
+  }
   var ss = SpreadsheetApp.create(REG_LIBRO_NOMBRE);
   props.setProperty('REG_LIBRO_ID', ss.getId());
   return ss;
