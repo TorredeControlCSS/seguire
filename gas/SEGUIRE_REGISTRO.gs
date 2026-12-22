@@ -255,7 +255,7 @@ function regEmitir_(d) {
     });
   } finally { lock.releaseLock(); }
   regAgendarPublicacion_();
-  return { success: true, folio: folio, entrega: entrega };
+  return { success: true, folio: folio, entrega: entrega, nombre: u.nombre, unidad: u.unidad, rol: u.rol, hitos: regHitosDe_(u) };
 }
 
 function regHito_(d) {

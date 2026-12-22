@@ -109,7 +109,7 @@ body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:var(--fondo
 <div class="top">
   <img src="https://raw.githubusercontent.com/TorredeControlCSS/REPOSICION_UE_CSS/main/icons/icon-192.png" alt="">
   <div><h1>Generador de Solicitud de Entrega</h1><div class="sub">SEGUIRE · Dirección Nacional de Logística · formato oficial</div></div>
-  <div class="sello">Versión de prueba para comparar con los originales<br>21-dic-2026</div>
+  <div class="sello" id="sello">Formato oficial · versión 1.0<br>22-dic-2026</div>
 </div>
 
 <div class="wrap">
@@ -161,13 +161,15 @@ body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:var(--fondo
     <div class="f"><label>Planificador</label><input id="plan" value="Desiluz Doviaza"></div>
 
     <h2>Emitir en SEGUIRE</h2>
-    <div class="f"><label>Clave de Planificación</label><input id="pinEm" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></div>
+    <div class="nota" id="sesEm" hidden></div>
+    <div class="f" id="pinEmW"><label>Clave (la misma de SIGUELO)</label><input id="pinEm" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></div>
     <div class="acc">
       <button class="btn p" type="button" id="emitir">Emitir y registrar</button>
       <button class="btn s" type="button" onclick="window.print()">Imprimir o guardar PDF</button>
     </div>
     <div class="nota" id="emMsg">Al emitir, la solicitud queda registrada una sola vez en la bitácora de SEGUIRE con su folio, entrega y puntos. El código QR de la hoja abre su seguimiento.</div>
-    <div class="nota">Prueba de formato: los datos de ejemplo son los de la solicitud DINALOG-P. de S. MED. N° 1451-2026 (Abiraterona, entrega 2) para compararla con el original escaneado. Las fechas del término de entrega, la firma y el retiro quedan en blanco, como en el original, porque se completan a mano.</div>
+    <div class="acc"><button class="btn s" type="button" id="limpiar">Nueva solicitud en blanco</button></div>
+    <div class="nota">Las fechas del término de entrega, la firma y el retiro quedan en blanco, como en el original, porque se completan a mano. Para ver un ejemplo lleno (Abiraterona, nota 1451-2026, entrega 2) abra esta página con <b>?ejemplo=1</b>.</div>
   </div>
 
   <div class="hoja-wrap"><div class="doc" id="doc"></div></div>
@@ -2597,20 +2599,40 @@ function render(){
   </div>
   <div class="bandapie"><span>${esc(anio)} Caja de Seguro Social</span><span class="r">@csspanama</span></div>`;
 }
-pintaListas();render();
+/* Formulario en blanco por defecto; el ejemplo de la Abiraterona solo con ?ejemplo=1 */
+const EJEMPLO=new URLSearchParams(location.search).get('ejemplo')==='1';
+function enBlanco(){
+  const hoyL=new Date(Date.now()-5*3600e3).toISOString().slice(0,10), an=hoyL.slice(0,4);
+  ['nota','entrega','oc','acto','prov','desc','cod','renglon','pres','consumo','exist','precio','sap','conv','qtot','qprev','qprevAnio','ini','plan'].forEach(k=>{if($(k))$(k).value='';});
+  $('anio').value=an;$('vigencia').value=an;$('fecha').value=hoyL;$('decp').value='2';
+  LUG=[{l:'CEDI - PANAMÁ',q:0,d:30}];PAR=[{p:'',pc:100}];
+  if(SES&&$('plan'))$('plan').value=SES.nombre;
+  pintaListas();render();}
+if(EJEMPLO){$('sello').innerHTML='Ejemplo de formato (no emitir)<br>Abiraterona · 1451-2026';}
+document.getElementById('limpiar').onclick=()=>{if(confirm('¿Borrar los datos y empezar una solicitud nueva?'))enBlanco();};
+/* Sesión de la jornada compartida con las otras páginas de SEGUIRE (12 h en este equipo) */
+let SES=null;try{const x=JSON.parse(localStorage.getItem('seg_ses')||'null');if(x&&x.exp>Date.now())SES=x;}catch(e){}
+function verSesEm(){const w=document.getElementById('pinEmW'),n=document.getElementById('sesEm');w.hidden=!!SES;n.hidden=!SES;
+  if(SES)n.innerHTML='Emite: <b>'+SES.nombre+'</b> · '+SES.unidad+' · <a href="#" id="salirEm">Salir</a>';
+  const a=document.getElementById('salirEm');if(a)a.onclick=e=>{e.preventDefault();SES=null;try{localStorage.removeItem('seg_ses')}catch(x){}verSesEm();};}
+verSesEm();
+if(EJEMPLO){pintaListas();render();}else enBlanco();
 
 /* ---------- Emisión en SEGUIRE (registro maestro + bitácora única) ---------- */
 const API_SEG='https://script.google.com/macros/s/AKfycbwVw0ACNMhdN6d-JsI1lyP2iKHBVgWXI5nK3rA6blEhF3l8t2Wuwk2TpRmaanB186Dk/exec';
 function puntoDe(l){const s=String(l||'').toUpperCase();if(s.includes('PANAM'))return 'CDPA';if(s.includes('DIVISA'))return 'CDDI';if(s.includes('CHIRIQ'))return 'CDCH';const m=s.match(/(\d{4})/);return m?'UE '+m[1]:s.trim();}
 document.getElementById('emitir').onclick=async()=>{
-  const b=document.getElementById('emitir'),msg=document.getElementById('emMsg'),pin=document.getElementById('pinEm').value.trim();
+  const b=document.getElementById('emitir'),msg=document.getElementById('emMsg'),pin=SES?SES.pin:document.getElementById('pinEm').value.trim();
+  if(EJEMPLO){msg.textContent='Esta es la página de ejemplo: no se emite. Use «Nueva solicitud en blanco».';return;}
   if(!pin){msg.textContent='Escriba su clave.';return;}
+  if(!$('nota').value.trim()||!$('entrega').value.trim()||!LUG.some(x=>x.q>0)){msg.textContent='Falta el número de nota, la entrega o la cantidad de algún lugar.';return;}
   const sol={nota:$('nota').value.trim(),anio:$('anio').value.trim(),entrega:$('entrega').value.trim(),tipo:'SE',variante:$('variante').value,
     oc:$('oc').value.trim(),acto:$('acto').value.trim(),cod:$('cod').value.trim(),renglon:$('renglon').value.trim(),desc:$('desc').value.trim(),prov:$('prov').value.trim(),
     precio:Number($('precio').value||0),lugares:LUG.filter(x=>x.q>0).map(x=>({punto:puntoDe(x.l),lugar:x.l,q:x.q,dias:x.d})),partidas:PAR};
   b.disabled=true;msg.textContent='Registrando en SEGUIRE…';
   try{const r=await fetch(API_SEG,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'regEmitir',data:{pin,sol,idCliente:'G'+Date.now()}})}).then(x=>x.json());
     if(!r.success)throw new Error(r.error);
+    if(!SES&&r.nombre){SES={pin,nombre:r.nombre,unidad:r.unidad,rol:r.rol,hitos:r.hitos||[],exp:Date.now()+12*36e5};try{localStorage.setItem('seg_ses',JSON.stringify(SES))}catch(e){}verSesEm();}
     msg.innerHTML='<b>Emitida y registrada:</b> solicitud '+r.folio+', entrega '+r.entrega+'. Ya puede imprimirla; el QR abre su seguimiento.';}
   catch(e){msg.textContent='No se registró: '+(e.message||'sin conexión')+'. No imprima hasta que quede registrada.';}
   finally{b.disabled=false;}
