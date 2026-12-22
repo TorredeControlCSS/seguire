@@ -125,17 +125,48 @@ function regHoy_() { return Utilities.formatDate(new Date(), 'America/Panama', '
 
 /* ------------------------------ usuarios ------------------------------ */
 
-function regBuscar_(pin) {
-  pin = String(pin || '').trim(); if (!/^\d{4,6}$/.test(pin)) return null;
+/* Usuarios: una sola identidad en el ecosistema.
+   1) Primero TRZ_USUARIOS (SIGUELO · Trazabilidad de informes, mismo proyecto): el equipo de
+      Control Operativo entra con el mismo PIN que ya usa allí (últimos 4 dígitos de la cédula).
+      Su área se traduce a la unidad de SEGUIRE con REG_AREA_TRZ.
+   2) Después REG_USUARIOS: quien no está en Trazabilidad (planificadores, presupuesto, compras,
+      estadística, regentes de farmacia...).
+   Si el mismo PIN aparece en las dos hojas con personas distintas, no deja entrar: la Torre
+   de Control le asigna a uno de ellos un PIN de 5 o 6 dígitos. */
+var REG_AREA_TRZ = {
+  COORDINADOR: 'Control y Seguimiento',      // Mónica Quintero
+  SEGUIMIENTO: 'Control y Seguimiento',      // Karla Guevara: notifica, retiro y adelantos
+  COMPUTO: 'Kardex',                         // Cómputo = Kardex (Ricaurte Núñez)
+  EQUIPODECOMPRAS: 'Compras y Fiscalización'
+};   // el resto de áreas del flujo de informes (Control 1, 2 y 3, Ventanilla, Contabilidad, Archivo) entra a SEGUIRE solo a consultar
+
+function regBuscarTrz_(pin) {
+  if (typeof trzBuscarUsuario_ !== 'function') return null;
+  var t = null; try { t = trzBuscarUsuario_(pin); } catch (e) { return null; }
+  if (!t) return null;
+  if (t.inactivo) return { inactivo: true };
+  var un = REG_AREA_TRZ[regNorm_(t.area)] || '';
+  var rol = t.rol === 'SUPERVISOR' ? 'SUPERVISOR' : (un ? 'OPERADOR' : 'CONSULTA');
+  return { nombre: t.nombre, unidad: un || t.area, cargo: t.area, rol: rol, fuente: 'SIGUELO' };
+}
+
+function regBuscarReg_(pin) {
   var v = regHoja_('REG_USUARIOS', REG_COLS_USUARIOS).getDataRange().getValues(); if (v.length < 2) return null;
   var c = regIdx_(v[0]);
   for (var i = 1; i < v.length; i++) {
     if (String(v[i][c.PIN]).trim() !== pin) continue;
     if (String(v[i][c.ACTIVO] || 'SI').toUpperCase() === 'NO') return { inactivo: true };
     return { nombre: String(v[i][c.NOMBRE]).trim(), unidad: String(v[i][c.UNIDAD]).trim(), cargo: String(v[i][c.CARGO]).trim(),
-      rol: String(v[i][c.ROL] || 'OPERADOR').trim().toUpperCase() };
+      rol: String(v[i][c.ROL] || 'OPERADOR').trim().toUpperCase(), fuente: 'SEGUIRE' };
   }
   return null;
+}
+
+function regBuscar_(pin) {
+  pin = String(pin || '').trim(); if (!/^\d{4,6}$/.test(pin)) return null;
+  var a = regBuscarTrz_(pin), b = regBuscarReg_(pin);
+  if (a && b && !a.inactivo && !b.inactivo && regNorm_(a.nombre) !== regNorm_(b.nombre)) return { repetido: true };
+  return (a && !a.inactivo) ? a : (b || a);
 }
 
 function regAuditar_(pin, res, u) { try { regHoja_('REG_ACCESOS', REG_COLS_ACC).appendRow([new Date(), '…' + String(pin || '').slice(-2), res, u || '']); } catch (e) {} }
@@ -146,6 +177,7 @@ function regAutenticar_(pin) {
   var u = regBuscar_(pin);
   if (!u) { cache.put('reg_fallos', String(n + 1), REG_VENTANA); regAuditar_(pin, 'PIN_INVALIDO', ''); return { error: 'Clave incorrecta.' }; }
   if (u.inactivo) return { error: 'Usuario inactivo. Consulte a la Torre de Control.' };
+  if (u.repetido) { regAuditar_(pin, 'PIN_REPETIDO', ''); return { error: 'Esta clave está asignada a dos personas. Pida a la Torre de Control una clave nueva.' }; }
   return { usuario: u };
 }
 
@@ -159,7 +191,7 @@ function regHitosDe_(u) {
 function regLogin_(d) {
   var r = regAutenticar_(d.pin); if (r.error) return { success: false, error: r.error };
   regAuditar_(d.pin, 'INGRESO', r.usuario.nombre);
-  return { success: true, nombre: r.usuario.nombre, unidad: r.usuario.unidad, cargo: r.usuario.cargo, rol: r.usuario.rol, hitos: regHitosDe_(r.usuario) };
+  return { success: true, nombre: r.usuario.nombre, unidad: r.usuario.unidad, cargo: r.usuario.cargo, rol: r.usuario.rol, fuente: r.usuario.fuente, hitos: regHitosDe_(r.usuario) };
 }
 
 /* ------------------------------ lectura ------------------------------ */
@@ -220,7 +252,7 @@ function regEmitir_(d) {
       bit.appendRow(REG_COLS_BIT.map(function (k) { return e[k] == null ? '' : e[k]; }));
     });
   } finally { lock.releaseLock(); }
-  try { regPublicar_(false); } catch (e) {}
+  regAgendarPublicacion_();
   return { success: true, folio: folio, entrega: entrega };
 }
 
@@ -259,8 +291,8 @@ function regHito_(d) {
       CANAL: String(d.canal || 'PANEL'), OBSERVACION: String(d.obs || '').slice(0, 500), ESTADO: 'VIGENTE' };
     regHoja_('REG_BITACORA', REG_COLS_BIT).appendRow(REG_COLS_BIT.map(function (k) { return e[k] == null ? '' : e[k]; }));
   } finally { lock.releaseLock(); }
-  try { regPublicar_(false); } catch (err) {}
-  return { success: true };
+  regAgendarPublicacion_();
+  return { success: true, id: e.ID_EVENTO };
 }
 
 function regAnular_(d) {
@@ -274,7 +306,7 @@ function regAnular_(d) {
     sh.getRange(i + 1, c.ANULADO_POR + 1).setValue(r.usuario.nombre);
     sh.getRange(i + 1, c.ANULADO_TS + 1).setValue(new Date());
     sh.getRange(i + 1, c.ANULADO_MOTIVO + 1).setValue(String(d.motivo).slice(0, 300));
-    try { regPublicar_(false); } catch (e) {}
+    regAgendarPublicacion_();
     return { success: true };
   }
   return { success: false, error: 'Evento no encontrado.' };
@@ -307,6 +339,19 @@ function regPublicar_(forzar) {
   var ok2 = regSubir_(REG_GH_SOLICITUDES, { _meta: { fuente: 'REG_SOLICITUDES · SEGUIRE', filas: sol.length, generado: gen }, solicitudes: sol }, token);
   if (ok1 && ok2) props.setProperty('REG_HUELLA', huella);
   return { success: ok1 && ok2, eventos: ev.length, solicitudes: sol.length };
+}
+
+/* La publicación a Pages no se hace dentro del registro (el usuario no espera a GitHub):
+   se agenda una sola vez 45 s después, igual que Trazabilidad (trzDisparoUnico). */
+function regAgendarPublicacion_() {
+  try {
+    var ya = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'regDisparoUnico'; });
+    if (!ya) ScriptApp.newTrigger('regDisparoUnico').timeBased().after(45 * 1000).create();
+  } catch (e) { try { regPublicar_(false); } catch (e2) {} }
+}
+function regDisparoUnico() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'regDisparoUnico') ScriptApp.deleteTrigger(t); });
+  regPublicar_(false);
 }
 
 function regPublicarAhora() { var r = regPublicar_(true); Logger.log(JSON.stringify(r)); return r; }

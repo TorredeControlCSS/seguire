@@ -35,7 +35,7 @@ textarea{padding:8px 10px;width:100%;min-height:60px}
 .bx{min-height:38px;padding:0 14px;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;border:1px solid var(--az2);background:var(--pn);color:var(--az2)}
 .bx.p{background:var(--az2);color:#fff}
 .acc{display:flex;flex-wrap:wrap;gap:6px}
-.msg{font-size:13px;font-weight:600}.msg.e{color:var(--rjt)}.msg.o{color:var(--okt)}
+.msg{font-size:13px;font-weight:600}#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--az,#0c447c);color:#fff;padding:10px 16px;border-radius:12px;font-size:13.5px;font-weight:600;max-width:92vw;z-index:50}#toast.e{background:#a32d2d}#ses{gap:10px;align-items:center;font-weight:600}.msg.e{color:var(--rjt)}.msg.o{color:var(--okt)}
 .nota{font-size:12px;color:var(--tx3)}
 dialog{border:none;border-radius:12px;padding:16px;max-width:420px;width:92vw;background:var(--pn);color:var(--tx)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
@@ -55,12 +55,14 @@ dialog input{width:100%}
   <div id="puntos"></div>
   <div class="pn" id="reg">
     <h2>Registrar un hito</h2>
-    <div class="nota">Escriba su clave. Solo verá los hitos que le toca registrar a su unidad.</div>
-    <div class="fl"><input id="pin" type="password" inputmode="numeric" maxlength="6" placeholder="Clave" autocomplete="off"><button class="bx p" id="entrar">Entrar</button><span class="msg" id="lmsg"></span></div>
+    <div class="nota" id="lnota">Escriba su clave (la misma de SIGUELO). Solo verá los hitos que le toca registrar a su unidad. La sesión dura la jornada en este equipo.</div>
+    <div class="fl" id="lbox"><input id="pin" type="password" inputmode="numeric" maxlength="6" placeholder="Clave" autocomplete="off"><button class="bx p" id="entrar">Entrar</button><span class="msg" id="lmsg"></span></div>
+    <div class="fl" id="ses" hidden><span id="sesN"></span><button class="bx" id="salir">Salir</button></div>
     <div id="acc" class="acc"></div>
   </div>
   <div class="nota" id="pie"></div>
 </main>
+<div id="toast" role="status" hidden></div>
 <dialog id="dlg">
   <h3 id="dT"></h3>
   <div class="nota" id="dS"></div>
@@ -91,10 +93,12 @@ const getJ=u=>fetch(u+'?_='+Date.now()).then(r=>r.ok?r.json():null).catch(()=>nu
 
 async function cargar(){
   if(!NOTA){el('cab').innerHTML='<h2>Código QR sin datos de solicitud</h2>';return;}
-  const [sol,bit,reg,vivo]=await Promise.all([getJ('data/solicitudes_2027.json'),getJ('data/bitacora.json'),getJ('data/registro.json'),
-    fetch(API+'?action=regLinea&s='+encodeURIComponent(S)+'&e='+encodeURIComponent(E)+'&oc='+encodeURIComponent(OC)).then(r=>r.json()).catch(()=>null)]);
-  SOL=(vivo&&vivo.solicitud)||((sol&&sol.solicitudes)||[]).filter(x=>String(x.FOLIO)===S&&String(x.ENTREGA)===E).pop()||null;
-  EV=(vivo&&vivo.success?vivo.eventos:((bit&&bit.eventos)||[]).filter(o=>String(o.FOLIO)===S&&String(o.ENTREGA)===E)).filter(o=>o.ESTADO!=='ANULADO');
+  // Lectura instantánea: solo los JSON publicados en Pages. El GAS se llama únicamente al entrar con la clave y al registrar.
+  const [sol,bit,reg]=await Promise.all([getJ('data/solicitudes_2027.json'),getJ('data/bitacora.json'),getJ('data/registro.json')]);
+  SOL=((sol&&sol.solicitudes)||[]).filter(x=>String(x.FOLIO)===S&&String(x.ENTREGA)===E).pop()||null;
+  EV=((bit&&bit.eventos)||[]).filter(o=>String(o.FOLIO)===S&&String(o.ENTREGA)===E&&o.ESTADO!=='ANULADO');
+  // lo registrado desde este equipo que la bitácora publicada todavía no trae (se publica 45 s después)
+  locales().forEach(o=>{if(!EV.some(x=>x.HITO===o.HITO&&x.PUNTO===o.PUNTO))EV.push(o);});
   if(reg){const C=reg.cols;HIST=reg.rows.map(r=>Object.fromEntries(C.map((k,i)=>[k,r[i]])))
     .filter(r=>r.nota===NOTA&&(!ANIO||!r.anio||r.anio===ANIO)&&(!OC||!r.oc||r.oc===OC.slice(0,10))&&(!E||r.entrega==null||String(r.entrega)===E));}
   if(SOL){PUNTOS=JSON.parse(SOL.LUGARES_JSON||'[]').map(l=>({punto:l.punto,q:Number(l.q||0)}));}
@@ -103,7 +107,7 @@ async function cargar(){
 }
 
 function hitosDe(p){
-  const m={};EV.filter(o=>!o.PUNTO||o.PUNTO===p).forEach(o=>{if(!m[o.HITO]||o.FECHA_HITO>m[o.HITO].f)m[o.HITO]={f:o.FECHA_HITO,q:o.CANTIDAD,u:o.USUARIO}});
+  const m={};EV.filter(o=>!o.PUNTO||o.PUNTO===p).forEach(o=>{if(!m[o.HITO]||o.FECHA_HITO>m[o.HITO].f)m[o.HITO]={f:o.FECHA_HITO,q:o.CANTIDAD,u:o.USUARIO,pend:o.pend}});
   const h=HIST.find(r=>r.punto===p);   // histórico 2026
   if(h){if(h.emit&&!m.EMITIDA)m.EMITIDA={f:h.emit,hist:1};if(h.notif&&!m.NOTIFICADA)m.NOTIFICADA={f:h.notif,hist:1};
     if(h.retiro&&!m.RETIRADA)m.RETIRADA={f:h.retiro,hist:1};if(h.ultRec&&!m.RECIBIDA)m.RECIBIDA={f:h.ultRec,q:h.recib,hist:1};}
@@ -129,7 +133,7 @@ function pintar(){
     const est=m.INFORME?['Cerrada','ok']:m.RECIBIDA?['Recibida','ok']:m.RETIRADA?['En plazo','az']:m.NOTIFICADA?['Notificada','az']:['Emitida','gr'];
     if(m.RETIRADA&&!m.RECIBIDA){const d=Math.round((new Date(hoy())-new Date(m.RETIRADA.f))/864e5);if(d>30)est.splice(0,2,'Vencida','rj');}
     return `<div class="pt"><div class="h"><b>${NOMBRE_PUNTO[pt.punto]||pt.punto}</b><span class="mono">${n0(pt.q)} unidades</span><span class="pill ${est[1]}">${est[0]}</span></div>
-      <div class="hitos">${H.map(([k,n])=>`<div class="hi ${m[k]?'on':''}"><b>${n}</b><span>${m[k]?fmt(m[k].f):'—'}</span></div>`).join('')}</div>${reloj}</div>`;}).join('');
+      <div class="hitos">${H.map(([k,n])=>`<div class="hi ${m[k]?'on':''}"><b>${n}</b><span>${m[k]?fmt(m[k].f)+(m[k].pend?' · enviando':''):'—'}</span></div>`).join('')}</div>${reloj}</div>`;}).join('');
   el('pie').textContent='Bitácora única de SEGUIRE · cada registro queda con nombre, unidad, fecha y hora; nada se borra.';
   acciones();
 }
@@ -148,8 +152,16 @@ function acciones(){
   el('acc').querySelectorAll('button').forEach(b=>b.onclick=()=>abrir(b.dataset.k,b.dataset.p));
 }
 
-el('entrar').onclick=async()=>{const pin=el('pin').value.trim();el('lmsg').className='msg';el('lmsg').textContent='Verificando…';
-  try{const r=await post('regLogin',{pin});if(!r.success)throw new Error(r.error);USR={...r,pin};el('lmsg').className='msg o';el('lmsg').textContent=r.nombre+' · '+r.unidad;acciones();}
+/* Sesión de la jornada (12 h) en este equipo, como en Trazabilidad: no se pide la clave en cada QR. */
+const SES_K='seg_ses', LOC_K='seg_locales', COLA_K='seg_cola';
+try{const x=JSON.parse(localStorage.getItem(SES_K)||'null');if(x&&x.exp>Date.now())USR=x;else localStorage.removeItem(SES_K);}catch(e){}
+const leer=k=>{try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return []}}, guardarK=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+function locales(){const L=leer(LOC_K).filter(o=>Date.now()-o.t<36e5);guardarK(LOC_K,L);return L.filter(o=>o.FOLIO===S&&o.ENTREGA===E);}
+function verSes(){el('lbox').hidden=!!USR;el('lnota').hidden=!!USR;el('ses').hidden=!USR;if(USR)el('sesN').textContent=USR.nombre+' · '+USR.unidad;}
+el('salir').onclick=()=>{USR=null;try{localStorage.removeItem(SES_K)}catch(e){}verSes();acciones();};
+el('entrar').onclick=async()=>{const pin=el('pin').value.trim();if(!/^\d{4,6}$/.test(pin)){el('lmsg').className='msg e';el('lmsg').textContent='La clave tiene de 4 a 6 dígitos.';return;}
+  el('lmsg').className='msg';el('lmsg').textContent='Verificando…';
+  try{const r=await post('regLogin',{pin});if(!r.success)throw new Error(r.error);USR={...r,pin,exp:Date.now()+12*36e5};guardarK(SES_K,USR);el('lmsg').textContent='';el('pin').value='';verSes();acciones();enviarCola();}
   catch(e){el('lmsg').className='msg e';el('lmsg').textContent=e.message||'No se pudo verificar la clave.';}};
 el('pin').onkeydown=e=>{if(e.key==='Enter')el('entrar').click()};
 
@@ -158,15 +170,27 @@ function abrir(k,p){CUR={k,p};el('dT').textContent=(H.find(x=>x[0]===k)||[k,k])[
   el('dS').textContent='Solicitud '+S+', entrega '+E+'. Registra: '+USR.nombre+' ('+USR.unidad+').';
   el('dF').value=hoy();el('dF').max=hoy();el('dQw').hidden=k!=='RECIBIDA';el('dQ').value=(PUNTOS.find(x=>x.punto===p)||{}).q||'';el('dO').value='';el('dM').textContent='';el('dlg').showModal();}
 el('dNo').onclick=()=>el('dlg').close();
-el('dSi').onclick=async()=>{const b=el('dSi');b.disabled=true;el('dM').className='msg';el('dM').textContent='Registrando…';
-  const idc='Q'+Date.now()+Math.random().toString(36).slice(2,6);
-  try{const r=await post('regHito',{pin:USR.pin,hito:CUR.k,folio:S,entrega:E,oc:OC||((SOL||{}).OC)||'',punto:CUR.p,fecha:el('dF').value,cantidad:el('dQ').value,obs:el('dO').value,canal:'QR',idCliente:idc});
-    if(!r.success)throw new Error(r.error);
-    EV.push({HITO:CUR.k,PUNTO:CUR.p,FECHA_HITO:el('dF').value,CANTIDAD:el('dQ').value,USUARIO:USR.nombre,ESTADO:'VIGENTE'});
-    el('dlg').close();pintar();}
-  catch(e){el('dM').className='msg e';el('dM').textContent=e.message||'No se pudo registrar.';}
-  finally{b.disabled=false;}};
-cargar();
+/* Registro inmediato: la pantalla se actualiza al instante y el envío corre detrás.
+   Sin señal, queda en este equipo y se envía solo al volver la conexión. */
+function aviso(m,err){const t=el('toast');t.textContent=m;t.className=err?'e':'';t.hidden=false;clearTimeout(aviso.t);aviso.t=setTimeout(()=>t.hidden=true,err?8000:3500);}
+async function enviar(it){
+  let r;try{r=await post('regHito',{...it.d,pin:USR.pin});}catch(e){return 'red';}
+  const L=leer(LOC_K);const o=L.find(x=>x.idc===it.d.idCliente);
+  if(r.success){if(o){delete o.pend;guardarK(LOC_K,L);}const v=EV.find(x=>x.idc===it.d.idCliente);if(v)delete v.pend;pintar();return 'ok';}
+  guardarK(LOC_K,L.filter(x=>x.idc!==it.d.idCliente));EV=EV.filter(x=>x.idc!==it.d.idCliente);pintar();
+  aviso('SEGUIRE no aceptó el registro: '+(r.error||'error')+'.',true);if(/clave|inactivo/i.test(r.error||'')){USR=null;try{localStorage.removeItem(SES_K)}catch(e){}verSes();acciones();}
+  return 'no';}
+async function enviarCola(){if(!USR||enviarCola.o)return;enviarCola.o=1;
+  try{let C=leer(COLA_K);for(const it of [...C]){if(it.nombre!==USR.nombre)continue;const x=await enviar(it);if(x==='red')break;C=leer(COLA_K).filter(y=>y.d.idCliente!==it.d.idCliente);guardarK(COLA_K,C);if(x==='ok')aviso('Hito pendiente enviado.');}}
+  finally{enviarCola.o=0;}}
+window.addEventListener('online',enviarCola);
+el('dSi').onclick=async()=>{
+  const d={hito:CUR.k,folio:S,entrega:E,oc:OC||((SOL||{}).OC)||'',punto:CUR.p,fecha:el('dF').value,cantidad:el('dQ').value,obs:el('dO').value,canal:'QR',idCliente:'Q'+Date.now()+Math.random().toString(36).slice(2,6)};
+  const o={HITO:d.hito,PUNTO:d.punto,FECHA_HITO:d.fecha,CANTIDAD:d.cantidad,USUARIO:USR.nombre,ESTADO:'VIGENTE',FOLIO:S,ENTREGA:E,idc:d.idCliente,pend:1,t:Date.now()};
+  EV.push(o);const L=leer(LOC_K);L.push(o);guardarK(LOC_K,L);el('dlg').close();pintar();aviso('Registrado. Enviando a SEGUIRE…');
+  const it={d,nombre:USR.nombre};
+  if(!navigator.onLine||(await enviar(it))==='red'){const C=leer(COLA_K);C.push(it);guardarK(COLA_K,C);aviso('Sin señal: el hito quedó guardado en este equipo y se enviará solo al volver la conexión.');}};
+verSes();cargar();enviarCola();
 </script>
 </body>
 </html>

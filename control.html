@@ -43,7 +43,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}dialog h3{margin:0 0 8px;font-size:1
 dialog label{display:block;font-size:13px;font-weight:600;margin:8px 0 4px}dialog input,dialog textarea{width:100%;min-height:34px;border:1px solid var(--bd);border-radius:6px;padding:0 8px;font:inherit;background:var(--pn);color:var(--tx)}
 dialog textarea{padding:6px 8px;min-height:56px}
 .msg{font-size:12px;font-weight:600}.msg.e{color:var(--rjt)}.msg.o{color:var(--okt)}
-</style>
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#0c447c;color:#fff;padding:10px 16px;border-radius:12px;font-size:13.5px;font-weight:600;max-width:92vw;z-index:50}#toast.e{background:#a32d2d}</style>
 </head>
 <body>
 <header>
@@ -72,6 +72,7 @@ dialog textarea{padding:6px 8px;min-height:56px}
   </div>
   <div class="nota">Fuentes del histórico: panel de tránsitos, libro de incumplimientos, informes de entrada de los tres CEDIS, Excel de adelantos, SisCOMP y entradas 561. Desde 2027 manda la bitácora única de SEGUIRE.</div>
 </main>
+<div id="toast" role="status" hidden></div>
 <dialog id="dlg">
   <h3 id="dT"></h3><div class="nota" id="dS"></div>
   <div id="dPw"><label for="dP">Clave</label><input id="dP" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></div>
@@ -138,16 +139,27 @@ document.querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{const k=th.d
 let CUR=null;
 const HN={NOTIFICADA:'Proveedor notificado',RETIRADA:'Retirada por el proveedor',INFORME:'Informe de recepción'};
 function abrir(x,h){CUR={x,h};el('dT').textContent=HN[h]+' · '+x.folio+' · entrega '+(x.entrega||'—');el('dS').textContent=(PN[x.punto]||x.punto)+' · '+(x.desc||'');
-  el('dPw').hidden=!!USR;el('dP').value='';el('dF').value=hoy();el('dF').max=hoy();el('dO').value='';el('dM').textContent='';el('dlg').showModal();}
+  el('dPw').hidden=!!USR;el('dSi').textContent=USR?'Registrar':'Entrar y registrar';el('dP').value='';el('dF').value=hoy();el('dF').max=hoy();el('dO').value='';el('dM').textContent='';el('dlg').showModal();}
 el('dNo').onclick=()=>el('dlg').close();
-el('dSi').onclick=async()=>{const b=el('dSi');b.disabled=true;el('dM').className='msg';el('dM').textContent='Registrando…';
-  try{if(!USR){const r=await post('regLogin',{pin:el('dP').value.trim()});if(!r.success)throw new Error(r.error);USR={...r,pin:el('dP').value.trim()};el('usr').textContent=r.nombre+' · '+r.unidad;}
-    const {x,h}=CUR;const r=await post('regHito',{pin:USR.pin,hito:h,folio:x.folio,entrega:x.entrega,oc:x.oc,punto:x.punto,fecha:el('dF').value,obs:el('dO').value,canal:'PANEL',idCliente:'P'+Date.now()});
-    if(!r.success)throw new Error(r.error);
-    if(h==='NOTIFICADA')x.notif=el('dF').value;if(h==='RETIRADA')x.retiro=el('dF').value;if(h==='INFORME')x.inf=el('dF').value;
-    x.est=x.est==='notificar'?'retirar':x.est==='retirar'?'plazo':x.est;if(x.retiro){x.dias=Math.round((new Date(hoy())-new Date(x.retiro))/864e5);}
-    el('dlg').close();pintar();}
-  catch(e){el('dM').className='msg e';el('dM').textContent=e.message||'No se pudo registrar.';}finally{b.disabled=false;}};
+/* Sesión de la jornada (12 h) compartida con la página del QR; registro inmediato con envío detrás. */
+const SES_K='seg_ses';
+try{const x=JSON.parse(localStorage.getItem(SES_K)||'null');if(x&&x.exp>Date.now()){USR=x;el('usr').textContent=x.nombre+' · '+x.unidad;}}catch(e){}
+function aviso(m,err){const t=el('toast');t.textContent=m;t.className=err?'e':'';t.hidden=false;clearTimeout(aviso.t);aviso.t=setTimeout(()=>t.hidden=true,err?8000:3500);}
+function aplicar(x,h,f){if(h==='NOTIFICADA')x.notif=f;if(h==='RETIRADA')x.retiro=f;if(h==='INFORME')x.inf=f;
+  x.est=x.est==='notificar'&&h==='NOTIFICADA'?'retirar':x.est==='retirar'&&h==='RETIRADA'?'plazo':x.est;if(x.retiro){x.dias=Math.round((new Date(hoy())-new Date(x.retiro))/864e5);}}
+el('dSi').onclick=async()=>{const b=el('dSi');
+  if(!USR){const pin=el('dP').value.trim();b.disabled=true;el('dM').className='msg';el('dM').textContent='Verificando la clave…';
+    try{const r=await post('regLogin',{pin});if(!r.success)throw new Error(r.error);USR={...r,pin,exp:Date.now()+12*36e5};try{localStorage.setItem(SES_K,JSON.stringify(USR))}catch(e){}el('usr').textContent=r.nombre+' · '+r.unidad;}
+    catch(e){el('dM').className='msg e';el('dM').textContent=e.message||'No se pudo verificar la clave.';b.disabled=false;return;}
+    b.disabled=false;}
+  if(!(USR.hitos||[]).includes(CUR.h)){el('dM').className='msg e';el('dM').textContent='Su unidad ('+USR.unidad+') no registra este hito.';return;}
+  const {x,h}=CUR, f=el('dF').value, antes={notif:x.notif,retiro:x.retiro,inf:x.inf,est:x.est,dias:x.dias};
+  aplicar(x,h,f);el('dlg').close();pintar();aviso('Registrado. Enviando a SEGUIRE…');
+  let r;try{r=await post('regHito',{pin:USR.pin,hito:h,folio:x.folio,entrega:x.entrega,oc:x.oc,punto:x.punto,fecha:f,obs:el('dO').value,canal:'PANEL',idCliente:'P'+Date.now()});}
+  catch(e){r={success:false,error:'Sin conexión. Vuelva a registrarlo cuando tenga señal'};}
+  if(r.success){aviso('Guardado en la bitácora.');return;}
+  Object.assign(x,antes);pintar();aviso('No se registró: '+(r.error||'error')+'.',true);
+  if(/clave|inactivo/i.test(r.error||'')){USR=null;try{localStorage.removeItem(SES_K)}catch(e){}el('usr').textContent='';}};
 async function excel(rows,nombre){
   const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Solicitudes');
   ws.mergeCells('A1:N1');ws.getCell('A1').value='CAJA DE SEGURO SOCIAL · DIRECCIÓN NACIONAL DE LOGÍSTICA';ws.getCell('A1').font={bold:true,size:13,color:{argb:'FF0C447C'}};
