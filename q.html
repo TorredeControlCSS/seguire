@@ -78,7 +78,10 @@ const post=(action,data)=>fetch(API,{method:'POST',headers:{'Content-Type':'text
 const P=new URLSearchParams(location.search), S=(P.get('s')||'').trim(), E=(P.get('e')||'').trim(), OC=(P.get('oc')||'').trim();
 const [NOTA,ANIO]=S.split('-');
 const H=[['EMITIDA','Emitida'],['PARTIDA','Partida certificada'],['NOTIFICADA','Notificada'],['RETIRADA','Retirada'],['CITA','Cita'],['RECIBIDA','Recibida'],['ENTRADA_SAP','Entrada SAP'],['INFORME','Informe de recepción']];
-const PREV={PARTIDA:'EMITIDA',NOTIFICADA:'EMITIDA',RETIRADA:'NOTIFICADA',CITA:'RETIRADA',RECIBIDA:'RETIRADA',ENTRADA_SAP:'RECIBIDA',INFORME:'RECIBIDA'};
+const PREV={PARTIDA:'EMITIDA',NOTIFICADA:'EMITIDA',RETIRADA:'NOTIFICADA',CITA:'RETIRADA',RECIBIDA:'RETIRADA',ENTRADA_SAP:'RECIBIDA',INFORME:'RECIBIDA',ADELANTO_EMPATE:'EMITIDA'};
+const HE=['ADELANTO_EMPATE','Nota de adelanto empatada con su orden'];
+const esAdel=()=>(SOL&&SOL.TIPO==='ADELANTO')||HIST.some(r=>r.tipo==='ADELANTO');
+const nomH=k=>(H.concat([HE]).find(x=>x[0]===k)||[k,k])[1];
 const NOMBRE_PUNTO={CDPA:'CEDIS Panamá',CDDI:'CEDIS Divisa',CDCH:'CEDIS Chiriquí'};
 const hoy=()=>new Date(Date.now()-5*3600e3).toISOString().slice(0,10);
 const fmt=d=>d?d.split('-').reverse().join('/'):'';
@@ -133,7 +136,7 @@ function pintar(){
     const est=m.INFORME?['Cerrada','ok']:m.RECIBIDA?['Recibida','ok']:m.RETIRADA?['En plazo','az']:m.NOTIFICADA?['Notificada','az']:['Emitida','gr'];
     if(m.RETIRADA&&!m.RECIBIDA){const d=Math.round((new Date(hoy())-new Date(m.RETIRADA.f))/864e5);if(d>30)est.splice(0,2,'Vencida','rj');}
     return `<div class="pt"><div class="h"><b>${NOMBRE_PUNTO[pt.punto]||pt.punto}</b><span class="mono">${n0(pt.q)} unidades</span><span class="pill ${est[1]}">${est[0]}</span></div>
-      <div class="hitos">${H.map(([k,n])=>`<div class="hi ${m[k]?'on':''}"><b>${n}</b><span>${m[k]?fmt(m[k].f)+(m[k].pend?' · enviando':''):'—'}</span></div>`).join('')}</div>${reloj}</div>`;}).join('');
+      <div class="hitos">${(esAdel()?H.concat([HE]):H).map(([k,n])=>`<div class="hi ${m[k]?'on':''}"><b>${n}</b><span>${m[k]?fmt(m[k].f)+(m[k].pend?' · enviando':''):'—'}</span></div>`).join('')}</div>${reloj}</div>`;}).join('');
   el('pie').textContent='Bitácora única de SEGUIRE · cada registro queda con nombre, unidad, fecha y hora; nada se borra.';
   acciones();
 }
@@ -144,9 +147,10 @@ function acciones(){
   PUNTOS.forEach(pt=>{const m=hitosDe(pt.punto);
     USR.hitos.filter(k=>PREV[k]!==undefined||k==='EMITIDA').forEach(k=>{
       if(k==='EMITIDA')return;
+      if(k==='ADELANTO_EMPATE'&&!esAdel())return;
       if(m[k]&&k!=='RECIBIDA')return;
       if(!m[PREV[k]]&&USR.rol!=='SUPERVISOR')return;
-      const nm=(H.find(x=>x[0]===k)||[k,k])[1];
+      const nm=nomH(k);
       btns.push(`<button class="bx" data-k="${k}" data-p="${pt.punto}">${nm} · ${NOMBRE_PUNTO[pt.punto]||pt.punto}</button>`);});});
   el('acc').innerHTML=btns.length?btns.join(''):'<span class="nota">No hay hitos pendientes para su unidad en esta solicitud.</span>';
   el('acc').querySelectorAll('button').forEach(b=>b.onclick=()=>abrir(b.dataset.k,b.dataset.p));
@@ -166,7 +170,7 @@ el('entrar').onclick=async()=>{const pin=el('pin').value.trim();if(!/^\d{4,6}$/.
 el('pin').onkeydown=e=>{if(e.key==='Enter')el('entrar').click()};
 
 let CUR=null;
-function abrir(k,p){CUR={k,p};el('dT').textContent=(H.find(x=>x[0]===k)||[k,k])[1]+' · '+(NOMBRE_PUNTO[p]||p);
+function abrir(k,p){CUR={k,p};el('dT').textContent=nomH(k)+' · '+(NOMBRE_PUNTO[p]||p);
   el('dS').textContent='Solicitud '+S+', entrega '+E+'. Registra: '+USR.nombre+' ('+USR.unidad+').';
   el('dF').value=hoy();el('dF').max=hoy();el('dQw').hidden=k!=='RECIBIDA';el('dQ').value=(PUNTOS.find(x=>x.punto===p)||{}).q||'';el('dO').value='';el('dM').textContent='';el('dlg').showModal();}
 el('dNo').onclick=()=>el('dlg').close();
