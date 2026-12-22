@@ -138,14 +138,16 @@ var REG_AREA_TRZ = {
   SEGUIMIENTO: 'Control y Seguimiento',      // Karla Guevara: notifica, retiro y adelantos
   COMPUTO: 'Kardex',                         // Cómputo = Kardex (Ricaurte Núñez)
   EQUIPODECOMPRAS: 'Compras y Fiscalización'
-};   // el resto de áreas del flujo de informes (Control 1, 2 y 3, Ventanilla, Contabilidad, Archivo) entra a SEGUIRE solo a consultar
+};   // las demás unidades se escriben en AREA con su nombre de SEGUIRE: Planificación, Análisis y Control Presupuestario,
+     // Compras y Fiscalización, Estadística y Proyección de Gestión, Dirección de Abastos, Regente de farmacia, CEDIS, Kardex   // el resto de áreas del flujo de informes (Control 1, 2 y 3, Ventanilla, Contabilidad, Archivo) entra a SEGUIRE solo a consultar
 
 function regBuscarTrz_(pin) {
   if (typeof trzBuscarUsuario_ !== 'function') return null;
   var t = null; try { t = trzBuscarUsuario_(pin); } catch (e) { return null; }
   if (!t) return null;
   if (t.inactivo) return { inactivo: true };
-  var un = REG_AREA_TRZ[regNorm_(t.area)] || '';
+  var na = regNorm_(t.area), un = REG_AREA_TRZ[na] || '';
+  if (!un) REG_HITOS.forEach(function (h) { h[2].forEach(function (x) { if (regNorm_(x) === na) un = x; }); });   // área con el mismo nombre de una unidad de SEGUIRE (p. ej. «Planificación»)
   var rol = t.rol === 'SUPERVISOR' ? 'SUPERVISOR' : (un ? 'OPERADOR' : 'CONSULTA');
   return { nombre: t.nombre, unidad: un || t.area, cargo: t.area, rol: rol, fuente: 'SIGUELO' };
 }
