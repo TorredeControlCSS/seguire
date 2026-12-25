@@ -1,5 +1,5 @@
 {
- "hoy": "2026-12-24",
+ "hoy": "2026-12-25",
  "corteLibro": "2026-11-10",
  "expedientes": 335,
  "saldo": 14828735.82,
@@ -21,7 +21,7 @@
  },
  "top5pct": 65.9,
  "cumplimientoATiempo": 73.1,
- "notasVencidas": 3000,
+ "notasVencidas": 3003,
  "hitosRegistrados": 0,
  "siscomp": {
   "cerrar": 85,
