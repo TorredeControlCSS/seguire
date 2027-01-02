@@ -326,7 +326,8 @@ function regAnular_(d) {
 }
 
 /* Anula una solicitud emitida por error (solo supervisor, con motivo). La fila queda con ESTADO ANULADA
-   y sus hitos «Solicitud emitida» quedan anulados con el mismo motivo: el folio y la entrega se pueden volver a emitir. */
+   y todos sus hitos vigentes (emitida, partida, aviso, retiro…) quedan anulados con el mismo motivo:
+   el folio y la entrega se pueden volver a emitir. */
 function regAnularSolicitud_(d) {
   var r = regAutenticar_(d.pin); if (r.error) return { success: false, error: r.error };
   if (r.usuario.rol !== 'SUPERVISOR') return { success: false, error: 'Solo un supervisor anula.' };
@@ -341,7 +342,7 @@ function regAnularSolicitud_(d) {
     if (!n) return { success: false, error: 'No hay una solicitud vigente ' + folio + ', entrega ' + entrega + '.' };
     var sb = regHoja_('REG_BITACORA', REG_COLS_BIT), vb = sb.getDataRange().getValues(), cb = regIdx_(vb[0]);
     for (var j = 1; j < vb.length; j++) {
-      if (String(vb[j][cb.FOLIO]) === folio && String(vb[j][cb.ENTREGA]) === entrega && vb[j][cb.HITO] === 'EMITIDA' && vb[j][cb.ESTADO] !== 'ANULADO') {
+      if (String(vb[j][cb.FOLIO]) === folio && String(vb[j][cb.ENTREGA]) === entrega && vb[j][cb.ESTADO] !== 'ANULADO') {
         sb.getRange(j + 1, cb.ESTADO + 1).setValue('ANULADO'); sb.getRange(j + 1, cb.ANULADO_POR + 1).setValue(r.usuario.nombre);
         sb.getRange(j + 1, cb.ANULADO_TS + 1).setValue(new Date()); sb.getRange(j + 1, cb.ANULADO_MOTIVO + 1).setValue('Solicitud anulada: ' + motivo.slice(0, 280));
       }
