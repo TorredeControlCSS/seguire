@@ -41,6 +41,7 @@ var REG_LIBRO_NOMBRE = 'SEGUIRE · Registro Maestro';
 var REG_GH_REPO = 'seguire';
 var REG_GH_BITACORA = 'data/bitacora.json';
 var REG_GH_SOLICITUDES = 'data/solicitudes_2027.json';
+var REG_GH_PARTIDAS = 'data/partidas.json';
 var REG_MAX_FALLOS = 15, REG_VENTANA = 600;
 
 var REG_COLS_USUARIOS = ['PIN', 'NOMBRE', 'UNIDAD', 'CARGO', 'ROL', 'ACTIVO', 'CORREO', 'NOTA'];
@@ -49,6 +50,12 @@ var REG_COLS_SOL = ['TS_SERVIDOR', 'FOLIO', 'NOTA', 'ANIO', 'ENTREGA', 'TIPO', '
 var REG_COLS_BIT = ['TS_SERVIDOR', 'ID_EVENTO', 'ID_CLIENTE', 'FOLIO', 'ENTREGA', 'OC', 'PUNTO', 'HITO', 'FECHA_HITO',
   'CANTIDAD', 'USUARIO', 'UNIDAD', 'CANAL', 'OBSERVACION', 'ESTADO', 'ANULADO_POR', 'ANULADO_TS', 'ANULADO_MOTIVO'];
 var REG_COLS_ACC = ['TS', 'PIN_TERMINA_EN', 'RESULTADO', 'USUARIO'];
+/* Partidas presupuestarias (pieza 11): catálogo con su asignación, que custodia Análisis y Control Presupuestario.
+   Comprometido = suma del importe de las solicitudes emitidas (no anuladas) cargado a cada partida. */
+var REG_COLS_PAR = ['PARTIDA', 'DESCRIPCION', 'FAMILIA', 'ASIGNADO', 'FUENTE', 'ACTIVA', 'ACTUALIZADO_POR', 'TS'];
+var REG_COLS_PARH = ['TS', 'PARTIDA', 'CAMPO', 'ANTES', 'DESPUES', 'USUARIO', 'MOTIVO'];
+var REG_PAR_RX = /^\d-\d{2}-\d-\d-\d{3}-\d{2}-\d{2}-\d{3}-\d-\d-\d{2}-\d{2}$/;
+var REG_UNIDAD_PRESUPUESTO = 'Análisis y Control Presupuestario';
 
 /* Hitos de una línea: [clave, nombre, unidades que lo registran, hito previo exigido, nivel]
    nivel: 'linea' (folio+entrega+punto) u 'orden' (solo OC). */
@@ -90,6 +97,7 @@ function regPost_(payload) {
     if (a === 'regHito') return regHito_(d);
     if (a === 'regAnular') return regAnular_(d);
     if (a === 'regAnularSolicitud') return regAnularSolicitud_(d);
+    if (a === 'regPartidaGuardar') return regPartidaGuardar_(d);
     return { success: false, error: 'Acción de SEGUIRE no reconocida.' };
   } catch (err) { return { success: false, error: 'Error interno: ' + String(err && err.message || err) }; }
 }
@@ -242,6 +250,8 @@ function regEmitir_(d) {
   try {
     if (regSolicitud_(folio, entrega)) return { success: false, error: 'La solicitud ' + folio + ', entrega ' + entrega + ', ya fue emitida.' };
     var lugares = s.lugares || [], total = lugares.reduce(function (a, l) { return a + Number(l.q || 0); }, 0);
+    var errPar = regRevisarPartidas_(s.partidas || [], Math.round(total * Number(s.precio || 0) * 100) / 100);
+    if (errPar) return { success: false, error: errPar };
     var fila = { TS_SERVIDOR: new Date(), FOLIO: folio, NOTA: nota, ANIO: anio, ENTREGA: entrega, TIPO: s.tipo || 'SE', VARIANTE: s.variante || '',
       OC: String(s.oc || ''), ACTO: s.acto || '', COD: String(s.cod || ''), RENGLON: s.renglon || '', DESCRIPCION: s.desc || '', PROVEEDOR: s.prov || '',
       PRECIO: Number(s.precio || 0), LUGARES_JSON: JSON.stringify(lugares), CANTIDAD: total, MONTO: Math.round(total * Number(s.precio || 0) * 100) / 100,
@@ -341,6 +351,123 @@ function regAnularSolicitud_(d) {
   return { success: true };
 }
 
+/* ------------------------------ partidas presupuestarias (pieza 11) ------------------------------ */
+
+function regMoney_(n) { return 'B/. ' + Number(n || 0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+function regPartidas_() {
+  var v = regHoja_('REG_PARTIDAS', REG_COLS_PAR).getDataRange().getValues(), c = regIdx_(v[0]), m = {};
+  for (var i = 1; i < v.length; i++) {
+    var k = String(v[i][c.PARTIDA] || '').trim(); if (!k) continue;
+    m[k] = { fila: i + 1, partida: k, descripcion: String(v[i][c.DESCRIPCION] || ''), familia: String(v[i][c.FAMILIA] || ''),
+      asignado: Number(v[i][c.ASIGNADO] || 0), fuente: String(v[i][c.FUENTE] || ''), activa: String(v[i][c.ACTIVA] || 'SI').toUpperCase() !== 'NO',
+      actualizadoPor: String(v[i][c.ACTUALIZADO_POR] || ''), ts: regFmt_(v[i][c.TS], true) };
+  }
+  return m;
+}
+
+/* Importe comprometido por partida: MONTO de cada solicitud vigente × su porcentaje. */
+function regComprometido_(sol) {
+  var m = {};
+  sol.forEach(function (o) {
+    if (String(o.ESTADO) === 'ANULADA') return;
+    var ps = []; try { ps = JSON.parse(o.PARTIDAS_JSON || '[]'); } catch (e) {}
+    ps.forEach(function (x) { var k = String(x.p || '').trim(); if (!k) return; m[k] = (m[k] || 0) + Number(o.MONTO || 0) * Number(x.pc || 0) / 100; });
+  });
+  return m;
+}
+
+function regSolicitudesVigentes_() {
+  var sv = regHoja_('REG_SOLICITUDES', REG_COLS_SOL).getDataRange().getValues(), sc = regIdx_(sv[0]), out = [];
+  for (var i = 1; i < sv.length; i++) { var o = {}; REG_COLS_SOL.forEach(function (k) { o[k] = sv[i][sc[k]]; }); out.push(o); }
+  return out;
+}
+
+/* Regla del servidor al emitir: cada partida existe en el catálogo, está activa, los porcentajes suman 100
+   y el importe cabe en el disponible (asignado − comprometido). */
+function regRevisarPartidas_(ps, monto) {
+  if (!ps.length) return 'Falta la partida presupuestaria.';
+  var cat = regPartidas_(), comp = regComprometido_(regSolicitudesVigentes_()), suma = 0, fmt = regMoney_;
+  for (var i = 0; i < ps.length; i++) {
+    var k = String(ps[i].p || '').trim(), pc = Number(ps[i].pc || 0); suma += pc;
+    if (!REG_PAR_RX.test(k)) return 'La partida «' + k + '» no tiene el formato de 12 grupos.';
+    var p = cat[k];
+    if (!p) return 'La partida ' + k + ' no está en el catálogo de ' + REG_UNIDAD_PRESUPUESTO + '.';
+    if (!p.activa) return 'La partida ' + k + ' está cerrada por ' + REG_UNIDAD_PRESUPUESTO + '.';
+    var imp = monto * pc / 100, disp = p.asignado - (comp[k] || 0);
+    if (imp > disp + 0.005) return 'La partida ' + k + ' no alcanza: esta solicitud le carga ' + fmt(imp) + ' y le quedan ' + fmt(Math.max(0, disp)) + '.';
+  }
+  if (Math.abs(suma - 100) > 0.01) return 'Los porcentajes de las partidas suman ' + suma + ' %; deben sumar 100 %.';
+  return '';
+}
+
+/* Alta o ajuste de una partida: solo Análisis y Control Presupuestario o un supervisor. Todo cambio queda en REG_PARTIDAS_HIST. */
+function regPartidaGuardar_(d) {
+  var r = regAutenticar_(d.pin); if (r.error) return { success: false, error: r.error };
+  var u = r.usuario;
+  if (u.rol !== 'SUPERVISOR' && regNorm_(u.unidad) !== regNorm_(REG_UNIDAD_PRESUPUESTO)) return { success: false, error: 'Solo ' + REG_UNIDAD_PRESUPUESTO + ' ajusta las partidas.' };
+  var k = String(d.partida || '').trim(), asig = Number(d.asignado), motivo = String(d.motivo || '').trim();
+  if (!REG_PAR_RX.test(k)) return { success: false, error: 'La partida debe tener 12 grupos, como 1-10-0-2-001-08-12-244-4-0-00-02.' };
+  if (!(asig >= 0)) return { success: false, error: 'El monto asignado debe ser un número mayor o igual a cero.' };
+  if (motivo.length < 5) return { success: false, error: 'Escriba el motivo del cambio (queda en el historial).' };
+  var sh = regHoja_('REG_PARTIDAS', REG_COLS_PAR), hist = regHoja_('REG_PARTIDAS_HIST', REG_COLS_PARH), cat = regPartidas_(), p = cat[k], ahora = new Date();
+  var nuevo = { PARTIDA: k, DESCRIPCION: String(d.descripcion || (p && p.descripcion) || ''), FAMILIA: String(d.familia || (p && p.familia) || ''),
+    ASIGNADO: asig, FUENTE: String(d.fuente || (p && p.fuente) || 'Ajuste de ' + REG_UNIDAD_PRESUPUESTO), ACTIVA: d.activa === false || d.activa === 'NO' ? 'NO' : 'SI',
+    ACTUALIZADO_POR: u.nombre, TS: ahora };
+  if (p) {
+    var comp = regComprometido_(regSolicitudesVigentes_())[k] || 0;
+    if (asig + 0.005 < comp) return { success: false, error: 'No se puede asignar menos de lo ya comprometido (' + regMoney_(comp) + ').' };
+    [['DESCRIPCION', p.descripcion], ['FAMILIA', p.familia], ['ASIGNADO', p.asignado], ['ACTIVA', p.activa ? 'SI' : 'NO']].forEach(function (x) {
+      if (String(x[1]) !== String(nuevo[x[0]])) hist.appendRow([ahora, k, x[0], x[1], nuevo[x[0]], u.nombre, motivo]);
+    });
+    sh.getRange(p.fila, 1, 1, REG_COLS_PAR.length).setValues([REG_COLS_PAR.map(function (c) { return nuevo[c]; })]);
+  } else {
+    sh.appendRow(REG_COLS_PAR.map(function (c) { return nuevo[c]; }));
+    hist.appendRow([ahora, k, 'ALTA', '', asig, u.nombre, motivo]);
+  }
+  regAgendarPublicacion_();
+  return { success: true };
+}
+
+/* Lo que publica partidas.json: por partida, asignado, comprometido, disponible y sus solicitudes
+   con el estado de la certificación (hito «Partida certificada» en todos sus lugares). */
+function regPartidasPublicas_(sol, ev) {
+  var cat = regPartidas_(), comp = regComprometido_(sol), cert = {};
+  ev.forEach(function (o) { if (o.HITO === 'PARTIDA' && o.ESTADO !== 'ANULADO') cert[o.FOLIO + '|' + o.ENTREGA + '|' + o.PUNTO] = o; });
+  var lista = Object.keys(cat).map(function (k) { var p = cat[k]; delete p.fila; p.comprometido = Math.round((comp[k] || 0) * 100) / 100; p.disponible = Math.round((p.asignado - p.comprometido) * 100) / 100; p.solicitudes = []; return p; });
+  var idx = {}; lista.forEach(function (p) { idx[p.partida] = p; });
+  sol.forEach(function (o) {
+    if (String(o.ESTADO) === 'ANULADA') return;
+    var ps = [], lug = []; try { ps = JSON.parse(o.PARTIDAS_JSON || '[]'); lug = JSON.parse(o.LUGARES_JSON || '[]'); } catch (e) {}
+    var puntos = lug.map(function (l) { return l.punto; }), hechos = puntos.filter(function (pt) { return cert[o.FOLIO + '|' + o.ENTREGA + '|' + pt]; });
+    var c0 = hechos.length ? cert[o.FOLIO + '|' + o.ENTREGA + '|' + hechos[0]] : null;
+    ps.forEach(function (x) {
+      var p = idx[String(x.p || '').trim()]; if (!p) return;
+      p.solicitudes.push({ folio: o.FOLIO, entrega: o.ENTREGA, oc: o.OC, desc: o.DESCRIPCION, prov: o.PROVEEDOR, emitida: o.TS_SERVIDOR, emitidaPor: o.EMITIDA_POR,
+        monto: Number(o.MONTO || 0), pc: Number(x.pc || 0), importe: Math.round(Number(o.MONTO || 0) * Number(x.pc || 0)) / 100, puntos: puntos,
+        certificada: puntos.length > 0 && hechos.length === puntos.length, certificadaPor: c0 ? c0.USUARIO : '', certificadaEl: c0 ? c0.FECHA_HITO : '' });
+    });
+  });
+  var hv = regHoja_('REG_PARTIDAS_HIST', REG_COLS_PARH).getDataRange().getValues(), hc = regIdx_(hv[0]), historial = [];
+  for (var i = hv.length - 1; i >= 1 && historial.length < 200; i--) historial.push({ ts: regFmt_(hv[i][hc.TS], true), partida: hv[i][hc.PARTIDA], campo: hv[i][hc.CAMPO], antes: hv[i][hc.ANTES], despues: hv[i][hc.DESPUES], usuario: hv[i][hc.USUARIO], motivo: hv[i][hc.MOTIVO] });
+  return { partidas: lista, historial: historial };
+}
+
+/* Siembra inicial (una sola vez): las dos partidas de medicamentos que usan las solicitudes de 2026
+   (85 % y 15 %), con la asignación del programa del Precio Único 2027 (B/. 129,151,793.98, 15-dic-2026)
+   repartida igual. Análisis y Control Presupuestario la ajusta desde partidas.html. No toca lo que ya exista. */
+function regSembrarPartidas() {
+  var sh = regHoja_('REG_PARTIDAS', REG_COLS_PAR); regHoja_('REG_PARTIDAS_HIST', REG_COLS_PARH);
+  var cat = regPartidas_(), total = 129151793.98, fuente = 'Programa del Precio Único 2027 (15-dic-2026), repartido 85 % / 15 % como en las solicitudes de 2026';
+  [['1-10-0-2-001-08-12-244-4-0-00-02', 'Medicamentos · 85 % de cada solicitud', 0.85], ['1-10-0-4-001-08-12-244-4-0-00-02', 'Medicamentos · 15 % de cada solicitud', 0.15]].forEach(function (x) {
+    if (cat[x[0]]) return;
+    var asig = Math.round(total * x[2] * 100) / 100;
+    sh.appendRow([x[0], x[1], 'Medicamentos', asig, fuente, 'SI', 'Torre de Control', new Date()]);
+    regHoja_('REG_PARTIDAS_HIST', REG_COLS_PARH).appendRow([new Date(), x[0], 'ALTA', '', asig, 'Torre de Control', 'Siembra inicial desde el Precio Único 2027']);
+  });
+  regPublicar_(true);
+}
+
 /* ------------------------------ publicación a GitHub ------------------------------ */
 
 function regSubir_(ruta, obj, token) {
@@ -360,14 +487,16 @@ function regPublicar_(forzar) {
   var ev = regEventos_(null).map(function (o) { delete o.ID_CLIENTE; return o; });
   var sv = regHoja_('REG_SOLICITUDES', REG_COLS_SOL).getDataRange().getValues(), sc = regIdx_(sv[0]), sol = [];
   for (var i = 1; i < sv.length; i++) { var o = {}; REG_COLS_SOL.forEach(function (k) { o[k] = sv[i][sc[k]] instanceof Date ? regFmt_(sv[i][sc[k]], true) : sv[i][sc[k]]; }); sol.push(o); }
-  var cuerpo = JSON.stringify([ev, sol]);
+  var par = regPartidasPublicas_(sol, ev);
+  var cuerpo = JSON.stringify([ev, sol, par]);
   var huella = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, cuerpo, Utilities.Charset.UTF_8));
   if (!forzar && props.getProperty('REG_HUELLA') === huella) return { success: true, sinCambios: true };
   var gen = Utilities.formatDate(new Date(), 'America/Panama', 'yyyy-MM-dd HH:mm') + ' PTY';
   var ok1 = regSubir_(REG_GH_BITACORA, { _meta: { fuente: 'REG_BITACORA · SEGUIRE', filas: ev.length, generado: gen }, eventos: ev }, token);
   var ok2 = regSubir_(REG_GH_SOLICITUDES, { _meta: { fuente: 'REG_SOLICITUDES · SEGUIRE', filas: sol.length, generado: gen }, solicitudes: sol }, token);
-  if (ok1 && ok2) props.setProperty('REG_HUELLA', huella);
-  return { success: ok1 && ok2, eventos: ev.length, solicitudes: sol.length };
+  var ok3 = regSubir_(REG_GH_PARTIDAS, { _meta: { fuente: 'REG_PARTIDAS · SEGUIRE', filas: par.partidas.length, generado: gen }, partidas: par.partidas, historial: par.historial }, token);
+  if (ok1 && ok2 && ok3) props.setProperty('REG_HUELLA', huella);
+  return { success: ok1 && ok2 && ok3, eventos: ev.length, solicitudes: sol.length, partidas: par.partidas.length };
 }
 
 /* La publicación a Pages no se hace dentro del registro (el usuario no espera a GitHub):
@@ -419,6 +548,7 @@ function regInstalar() {
   var ss = regLibro_();
   var su = regHoja_('REG_USUARIOS', REG_COLS_USUARIOS);
   regHoja_('REG_SOLICITUDES', REG_COLS_SOL); regHoja_('REG_BITACORA', REG_COLS_BIT); regHoja_('REG_ACCESOS', REG_COLS_ACC);
+  regHoja_('REG_PARTIDAS', REG_COLS_PAR); regHoja_('REG_PARTIDAS_HIST', REG_COLS_PARH);
   var h1 = ss.getSheetByName('Hoja 1') || ss.getSheetByName('Sheet1'); if (h1 && ss.getSheets().length > 1) ss.deleteSheet(h1);
   // Un PIN de prueba por unidad (NOTA = PRUEBA). Se reemplazan por los titulares en cada capacitación.
   if (su.getLastRow() < 2) {

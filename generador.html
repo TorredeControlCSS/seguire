@@ -2528,7 +2528,7 @@ function pintaListas(){
     CB(inp,{min:0,strict:true,fuente:q=>fuenteLugares(q),pick:it=>{LUG[i].l=it.h;LUG[i].p=it.p;inp.value=it.t;render();validar();},valido:()=>!!LUG[i].p});});
   document.querySelectorAll('#partidas input[data-k="p"]').forEach(inp=>{const i=+inp.dataset.pi;
     CB(inp,{min:0,fuente:q=>(CAT.partidas||[]).filter(x=>nrm(x.p).includes(nrm(q))).map(x=>({t:x.p,s:x.s||'',v:x.p})),
-      vacio:'Todavía no hay lista de partidas cargada. Escriba la partida con su formato (12 grupos de números).',
+      vacio:'No aparece en el catálogo de partidas de Análisis y Control Presupuestario.',
       pick:it=>{PAR[i].p=it.v;inp.value=it.v;render();validar();}});});
 }
 function nomLugar(x){if(!x.l&&!x.p)return '';const g=(CAT.lugares||[]).find(y=>y.p===x.p);return g?g.n:x.l;}
@@ -2641,6 +2641,16 @@ fetch('data/catalogo.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{CAT=d;
   PROVS=[...ps].sort((a,b)=>a.localeCompare(b,'es'));
   conectarListas();pintaListas();render();validar();
 }).catch(()=>{$('elegido').textContent='No se pudo cargar la lista de órdenes y productos. Recargue la página.';});
+/* Por defecto, las dos partidas de medicamentos con el reparto de 2026 (85 % / 15 %); el planificador puede cambiarlas */
+function parDefecto(){const med=(CAT.partidas||[]).filter(x=>x.activa&&x.fam==='Medicamentos'),a=med.find(x=>/-0-2-/.test(x.p)),b=med.find(x=>/-0-4-/.test(x.p));
+  return a&&b?[{p:a.p,pc:85},{p:b.p,pc:15}]:[{p:'',pc:100}];}
+/* Partidas del catálogo de Análisis y Control Presupuestario, con su disponible (partidas.html) */
+const fB=x=>'B/. '+Number(x||0).toLocaleString('es-PA',{minimumFractionDigits:2,maximumFractionDigits:2});
+fetch('data/partidas.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
+  CAT.partidas=(d.partidas||[]).map(x=>({p:x.partida,s:x.descripcion+(x.activa?' · disponible '+fB(x.disponible):' · cerrada'),disp:x.disponible,activa:x.activa,fam:x.familia}));
+  if(!EJEMPLO&&PAR.length===1&&!PAR[0].p)PAR=parDefecto();
+  pintaListas();render();validar();
+}).catch(()=>{});
 
 /* ---------- Revisión antes de emitir ---------- */
 function validar(){
@@ -2659,6 +2669,11 @@ function validar(){
   if(LUG.some(x=>(x.q>0||x.l)&&!x.p))err.push('Hay un lugar de entrega escrito a mano: elíjalo de la lista.');
   const ps=PAR.filter(x=>x.p||x.pc);
   if(!ps.length||ps.some(x=>!PAR_OK(x.p)))err.push('Revise la partida: debe tener 12 grupos de números, como 1-10-0-2-001-08-12-244-4-0-00-02.');
+  else if(CAT.partidas.length){const monto=LUG.reduce((a,x)=>a+(x.q>0?x.q:0),0)*n0($('precio').value);
+    ps.forEach(x=>{const c=CAT.partidas.find(y=>y.p===x.p);
+      if(!c)err.push('La partida '+x.p+' no está en el catálogo de Análisis y Control Presupuestario: elíjala de la lista.');
+      else if(!c.activa)err.push('La partida '+x.p+' está cerrada.');
+      else{const imp=monto*(x.pc||0)/100;if(imp>c.disp+0.005)err.push('La partida '+x.p+' no alcanza: esta solicitud le carga '+fB(imp)+' y le quedan '+fB(Math.max(0,c.disp))+'.');}});}
   const sum=ps.reduce((a,x)=>a+(x.pc||0),0);if(ps.length&&Math.abs(sum-100)>0.01)err.push('Los porcentajes de las partidas suman '+sum+'%; deben sumar 100%.');
   if(!$('plan').value.trim())err.push('Falta el planificador.');
   const qt=n0($('qtot').value),qs=LUG.reduce((a,x)=>a+(x.q>0?x.q:0),0),qa=n0($('qprev').value);
@@ -2769,7 +2784,7 @@ function enBlanco(){
   const hoyL=new Date(Date.now()-5*3600e3).toISOString().slice(0,10), an=hoyL.slice(0,4);
   ['nota','entrega','oc','acto','prov','desc','cod','renglon','pres','consumo','exist','precio','sap','conv','qtot','qprev','qprevAnio','ini','plan'].forEach(k=>{if($(k))$(k).value='';});
   $('anio').value=an;$('vigencia').value=an;$('fecha').value=hoyL;$('decp').value='2';
-  LUG=[{l:'CEDI - PANAMÁ',p:'CDPA',q:0,d:30}];PAR=[{p:'',pc:100}];
+  LUG=[{l:'CEDI - PANAMÁ',p:'CDPA',q:0,d:30}];PAR=parDefecto();
   document.querySelectorAll('.auto,.mal').forEach(e=>e.classList.remove('auto','mal'));
   $('elegido').textContent='Escriba al menos 3 caracteres. Al elegir, la hoja se llena con el proveedor, el producto, los códigos, el precio, el consumo y lo ya solicitado.';
   if(SES&&$('plan')){$('plan').value=SES.nombre;$('ini').value=iniciales(SES.nombre);}
