@@ -132,8 +132,8 @@ function segPendientesPorUnidad_() {
 }
 
 /* ------------------------------ correo ------------------------------ */
-function segEsc_(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-function segNf_(n) { return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function segrEsc_(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function segrNf_(n) { return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 function segFecha_(f) { if (!f) return '—'; var p = String(f).slice(0, 10).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : String(f); }
 var SEG_LUGARES = {};   // se llena con data/lugares.json
 function segLugar_(p) { if (!p || /SIN/i.test(p)) return 'Lugar no indicado'; return SEG_LUGARES[p] || ({ CDPA: 'CEDIS Panamá', CDCH: 'CEDIS Chiriquí', CDDI: 'CEDIS Divisa' })[p] || ('UE ' + p); }
@@ -143,7 +143,7 @@ function segCifras_(items) {
 }
 
 function segCorreoHtml_(unidad, items, hoy, prev, prueba, dst) {
-  var e = segEsc_, nf = segNf_, k = segCifras_(items);
+  var e = segrEsc_, nf = segrNf_, k = segCifras_(items);
   var S = { ok: ['#E1F5EE', '#0F6E56'], am: ['#FAEEDA', '#854F0B'], rj: ['#FCEBEB', '#791F1F'], n: ['#E6F1FB', '#185FA5'] };
   var vs = function (campo) {
     if (!prev || prev[campo] === undefined) return '';
