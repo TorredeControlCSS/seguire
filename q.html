@@ -27,7 +27,7 @@ main{max-width:860px;margin:0 auto;padding:12px 14px 30px;display:flex;flex-dire
 .hitos{display:flex;flex-wrap:wrap;gap:6px}
 .hi{flex:1 1 110px;border-radius:8px;padding:6px 8px;font-size:12px;background:var(--pn);color:var(--tx3);min-width:0}
 .hi.on{background:var(--okb);color:var(--okt)}.hi b{display:block;font-size:12px}.hi span{font-family:var(--mono);font-size:12px}
-.reloj{display:flex;align-items:center;gap:10px;font-size:14px}
+.reloj{display:flex;align-items:center;gap:10px;font-size:14px;margin-top:4px}
 .bar{flex:1;height:10px;border-radius:5px;background:var(--pn);overflow:hidden}.bar i{display:block;height:100%}
 .fl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 input,textarea{min-height:38px;border:1px solid var(--bd);border-radius:8px;padding:0 10px;font-size:15px;font-family:inherit;background:var(--pn);color:var(--tx)}
@@ -100,6 +100,14 @@ dialog input{width:100%}
   <div class="msg" id="dM"></div>
   <div class="fl" style="justify-content:flex-end;margin-top:10px"><button class="bx" id="dNo">Cancelar</button><button class="bx p" id="dSi">Registrar</button></div>
 </dialog>
+<dialog id="dlgAn">
+  <h3>Anular esta solicitud emitida</h3>
+  <div class="nota" id="anS"></div>
+  <label for="anO">Motivo de la anulación</label><textarea id="anO" maxlength="500" placeholder="Ejemplo: se emitió con la orden equivocada"></textarea>
+  <div class="msg" id="anM"></div>
+  <div class="fl" style="justify-content:flex-end;margin-top:10px"><button class="bx" id="anNo">Cancelar</button><button class="bx p" id="anSi" style="background:var(--rjt);border-color:var(--rjt)">Anular</button></div>
+</dialog>
+<script src="reloj.js"></script>
 <script>
 const API='https://script.google.com/macros/s/AKfycbwVw0ACNMhdN6d-JsI1lyP2iKHBVgWXI5nK3rA6blEhF3l8t2Wuwk2TpRmaanB186Dk/exec';
 const post=(action,data)=>fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,data})}).then(r=>r.json());
@@ -138,7 +146,8 @@ const getJ=u=>fetch(u+'?_='+Date.now()).then(r=>r.ok?r.json():null).catch(()=>nu
 async function cargar(){
   if(!NOTA){el('cab').innerHTML='<h2>Código QR sin datos de solicitud</h2>';return;}
   // Lectura instantánea: solo los JSON publicados en Pages. El GAS se llama únicamente al entrar con la clave y al registrar.
-  const [sol,bit,reg,lug]=await Promise.all([getJ('data/solicitudes_2027.json'),getJ('data/bitacora.json'),getJ('data/registro.json'),getJ('data/lugares.json')]);
+  const [sol,bit,reg,lug,plz]=await Promise.all([getJ('data/solicitudes_2027.json'),getJ('data/bitacora.json'),getJ('data/registro.json'),getJ('data/lugares.json'),getJ('data/plazos.json')]);
+  segAplicarPlazos(plz);
   if(lug)(lug.lugares||[]).forEach(x=>NOMBRE_PUNTO[x.p]=x.n);
   SOL=((sol&&sol.solicitudes)||[]).filter(x=>String(x.FOLIO)===S&&String(x.ENTREGA)===E).pop()||null;
   EV=((bit&&bit.eventos)||[]).filter(o=>String(o.FOLIO)===S&&String(o.ENTREGA)===E&&o.ESTADO!=='ANULADO');
@@ -177,6 +186,16 @@ function relojDe(m){
     :(d<=30?`Van ${d} de los 30 días para entregar. Vence el ${fmt(venc)}.`:`Plazo vencido hace ${d-30} días (venció el ${fmt(venc)}).`);
   return `<div class="reloj"><span>${txt}</span><div class="bar"><i style="width:${Math.min(100,d/30*100)}%;background:${c}"></i></div></div>`;
 }
+/* Reloj por etapa (pieza 9): días que lleva el paso que toca, contra su plazo (reloj.js, SEG_PLAZOS). */
+/* En 2026 el reloj solo aplica a líneas que seguían en plazo: las vencidas ya están en incumplimiento. */
+const relojVale=p=>!!SOL||(h=>!!h&&!/VENCIDA|RECIBIDA/.test(h.estado||''))(HIST.find(r=>r.punto===p));
+function relojEtapa(k,m){
+  const P=SEG_PLAZOS[k];if(!P||k==='RECIBIDA')return '';
+  const desde=(m[P[1]]||{}).f;if(!desde)return '';
+  const d=segDias(desde,hoy()),pl=P[0],c=d>pl?'var(--rjt)':d>=pl*0.7?'var(--amt)':'var(--okt)';
+  const txt=d>pl?`Lleva ${d} días en este paso; el plazo era de ${pl} (pasado por ${d-pl}).`:`Lleva ${d} de los ${pl} días de plazo para este paso.`;
+  return `<div class="reloj"><span>${txt}</span><div class="bar"><i style="width:${Math.min(100,d/pl*100)}%;background:${c}"></i></div></div>`;
+}
 function pintar(){
   const h0=HIST[0]||{};
   const desc=SOL?SOL.DESCRIPCION:h0.desc, prov=SOL?SOL.PROVEEDOR:h0.prov, oc=SOL?SOL.OC:(OC||h0.oc), tipo=SOL?SOL.TIPO:h0.tipo, plan=SOL?SOL.EMITIDA_POR:h0.plan;
@@ -195,7 +214,7 @@ function pintar(){
       const det=h?`<div class="q">${fmt(h.f)}${h.q&&x.k==='RECIBIDA'?' · '+n0(h.q)+' unidades':''}${h.u?' · '+(/empalme/i.test(h.u)?'cargado del histórico':h.u):''}${h.hist?' · histórico':''}${h.pend?' · enviando…':''}</div>`
         :x.st==='cur'?`<div class="d">${P.d}</div><span class="tag">Le toca a: ${P.u}</span>`
         :x.st==='na'?`<div class="q">Sin registro en 2026</div>`:`<div class="q">Lo registra: ${P.u}</div>`;
-      return `<li class="paso ${x.st}"><div class="dot">${h?'✓':i+1}</div><div class="c"><b>${P.n}</b>${det}${x.k==='RETIRADA'?relojDe(m):''}</div></li>`;}).join('');
+      return `<li class="paso ${x.st}"><div class="dot">${h?'✓':i+1}</div><div class="c"><b>${P.n}</b>${det}${x.k==='RETIRADA'?relojDe(m):''}${!h&&(x.st==='cur'||(x.k==='PARTIDA'&&SOL))&&relojVale(pt.punto)?relojEtapa(x.k,m):''}</div></li>`;}).join('');
     return `<div class="pn pt"><div class="h"><h3>${nomP(pt.punto)}</h3><span class="mono">${n0(pt.q)} unidades</span><span class="pill ${est[1]}">${est[0]}</span></div><ol class="flujo">${fl}</ol></div>`;}).join('');
   el('pie').textContent='Bitácora única de SEGUIRE: cada paso queda con el nombre de quien lo registró, su unidad, la fecha y la hora. Nada se borra.';
   acciones();
@@ -231,14 +250,17 @@ function acciones(){
     :`<div class="t">En esta solicitud no hay nada pendiente para ${USR.unidad}.${sig?` El siguiente paso es <b>${nomH(sig.k).toLowerCase()}</b> y le toca a <b>${PASOS[sig.k].u}</b>.`:' La entrega está cerrada.'}</div>`)
     +(USR.rol==='SUPERVISOR'&&SOL?'<button class="big sec" id="anSol">Anular esta solicitud emitida<small>Solo supervisores. Pide el motivo y queda en la bitácora.</small></button>':'');
   t.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>abrir(b.dataset.k,b.dataset.p));
-  const an=el('anSol');if(an)an.onclick=async()=>{
-    const mot=prompt('Motivo de la anulación de la solicitud '+S+', entrega '+E+' (queda en la bitácora):');if(!mot||mot.trim().length<5)return;
-    an.disabled=true;aviso('Anulando…');
-    let r;try{r=await post('regAnularSolicitud',{pin:USR.pin,folio:S,entrega:E,motivo:mot.trim()});}catch(e){r={success:false,error:'Sin conexión'};}
-    an.disabled=false;
-    if(r.success){aviso('Solicitud anulada. El folio y la entrega se pueden volver a emitir.');SOL=null;EV=EV.filter(o=>o.HITO!=='EMITIDA');pintar();}
-    else aviso('No se anuló: '+(r.error||'error')+'.',true);};
+  const an=el('anSol');if(an)an.onclick=()=>{el('anS').textContent='Solicitud '+S+', entrega '+E+'. Se anulan la solicitud y todos sus pasos registrados; el motivo queda en la bitácora y el folio se puede volver a emitir.';
+    el('anO').value='';el('anM').textContent='';el('dlgAn').showModal();el('anO').focus();};
 }
+el('anNo').onclick=()=>el('dlgAn').close();
+el('anSi').onclick=async()=>{const mot=el('anO').value.trim();
+  if(mot.length<5){el('anM').className='msg e';el('anM').textContent='Escriba el motivo (al menos 5 letras).';return;}
+  const b=el('anSi');b.disabled=true;el('anM').className='msg';el('anM').textContent='Anulando…';
+  let r;try{r=await post('regAnularSolicitud',{pin:USR.pin,folio:S,entrega:E,motivo:mot});}catch(e){r={success:false,error:'Sin conexión'};}
+  b.disabled=false;
+  if(r.success){el('dlgAn').close();aviso('Solicitud anulada. El folio y la entrega se pueden volver a emitir.');SOL=null;EV=[];pintar();}
+  else{el('anM').className='msg e';el('anM').textContent='No se anuló: '+(r.error||'error')+'.';}};
 
 /* Sesión de la jornada (12 h) en este equipo, como en Trazabilidad: no se pide la clave en cada QR. */
 const SES_K='seg_ses', LOC_K='seg_locales', COLA_K='seg_cola';

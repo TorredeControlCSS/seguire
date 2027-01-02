@@ -6,6 +6,7 @@
 <title>SEGUIRE · Control y Seguimiento</title>
 <link rel="icon" href="favicon.ico">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
+<script src="reloj.js"></script>
 <style>
 :root{--az:#0C447C;--az2:#1E5A9E;--bg:#ececec;--bd:#a8a8a8;--tx:#1c1c1c;--tx2:#3a3a3a;--tx3:#555;--pn:#fff;
   --okt:#1d5a27;--okb:#e3f2e4;--amt:#7a4a00;--amb:#fdf0d8;--rjt:#9b1c1c;--rjb:#fbe3e3;--azb:#e3ecf6;--grb:#eeeeee;--zeb:#f4f7fb;--hov:#e8f0f9;--ln:#d9d9d9;--mono:Consolas,'Courier New',monospace}
@@ -87,8 +88,9 @@ td .fch{display:grid;grid-template-columns:auto auto;gap:0 6px;font-size:12px;wh
     <div class="nota" id="cnt"></div>
     <div class="tw"><table><thead><tr>
       <th data-k="folio">Solicitud</th><th data-k="desc">Producto y proveedor</th><th data-k="oc">Orden de compra</th><th data-k="punto">Lugar de entrega</th>
-      <th data-k="qty">Cantidad</th><th data-k="emit">Fechas</th><th data-k="dias">Plazo de 30 días</th><th data-k="est">Estado</th><th>Qué hacer</th></tr></thead><tbody id="tb"></tbody></table></div>
+      <th data-k="qty">Cantidad</th><th data-k="emit">Fechas</th><th data-k="etapa">Paso en curso</th><th data-k="dias">Plazo de 30 días</th><th data-k="est">Estado</th><th>Qué hacer</th></tr></thead><tbody id="tb"></tbody></table></div>
   </div>
+  <details class="pn" id="calc"><summary><b>Cómo se calcula el reloj de cada paso</b></summary><div id="calcT"></div></details>
   <div class="nota">Fuentes del histórico: panel de tránsitos, libro de incumplimientos, informes de entrada de los tres CEDIS, Excel de adelantos, SisCOMP y entradas 561. Desde 2027 manda la bitácora única de SEGUIRE.</div>
 </main>
 <div id="toast" role="status" hidden></div>
@@ -114,28 +116,18 @@ let L=[], F='notificar', SORT={k:'dias',d:-1}, USR=null;
 const KP=[['notificar','Avisar al proveedor','Emitidas: el proveedor todavía no sabe que puede retirarlas.','a'],
   ['retirar','Confirmar el retiro','Ya avisado; falta el día en que la retiró (ese día empiezan los 30 días).','a'],
   ['plazo','En plazo de entrega','Retiradas y dentro de los 30 días.','g'],
+  ['detenidas','Detenidas fuera de plazo','Un paso interno (aviso, retiro, partida, SAP o informe) pasó su plazo.','r'],
   ['vencidas','Vencidas sin recibir','Pasaron los 30 días y no ha llegado todo. Pasan a incumplimiento.','r'],
   ['adelantos','Notas de adelanto abiertas','Solicitudes provisionales que esperan su orden firmada.','a'],
   ['abiertas','Todas las abiertas','Todo lo que no se ha recibido completo.','n'],
   ['recibidas','Recibidas','Entregas completas.','g']];
-const TIT={notificar:'Solicitudes para avisar al proveedor',retirar:'Solicitudes avisadas que falta confirmar el retiro',plazo:'Solicitudes en plazo de entrega',vencidas:'Solicitudes vencidas sin recibir',adelantos:'Notas de adelanto abiertas',abiertas:'Todas las solicitudes abiertas',recibidas:'Solicitudes recibidas'};
+const TIT={detenidas:'Solicitudes con un paso interno fuera de plazo',notificar:'Solicitudes para avisar al proveedor',retirar:'Solicitudes avisadas que falta confirmar el retiro',plazo:'Solicitudes en plazo de entrega',vencidas:'Solicitudes vencidas sin recibir',adelantos:'Notas de adelanto abiertas',abiertas:'Todas las solicitudes abiertas',recibidas:'Solicitudes recibidas'};
 async function cargar(){
-  const [reg,sol,bit,lug]=await Promise.all([getJ('data/registro.json'),getJ('data/solicitudes_2027.json'),getJ('data/bitacora.json'),getJ('data/lugares.json')]);
+  const [reg,sol,bit,lug,plz]=await Promise.all([getJ('data/registro.json'),getJ('data/solicitudes_2027.json'),getJ('data/bitacora.json'),getJ('data/lugares.json'),getJ('data/plazos.json')]);
+  segAplicarPlazos(plz);pintarCalc();
   if(lug)(lug.lugares||[]).forEach(x=>PN[x.p]=x.n);
-  const ev={}; ((bit&&bit.eventos)||[]).filter(o=>o.ESTADO!=='ANULADO').forEach(o=>{const k=o.FOLIO+'|'+o.ENTREGA+'|'+o.PUNTO;(ev[k]=ev[k]||{})[o.HITO]=o.FECHA_HITO>(((ev[k]||{})[o.HITO])||'')?o.FECHA_HITO:ev[k][o.HITO];});
-  const out=[];
-  if(reg){const C=reg.cols;reg.rows.forEach(r=>{const x=Object.fromEntries(C.map((k,i)=>[k,r[i]]));
-    const folio=/^\d/.test(x.nota||'')?(x.nota+'-'+(x.anio||'2026')):'', ent=x.entrega==null?'':String(x.entrega), h=ev[folio+'|'+ent+'|'+x.punto]||{};
-    out.push({folio,nota:x.nota,anio:x.anio||'2026',entrega:ent,tipo:x.tipo,oc:x.oc,desc:x.desc,prov:x.prov,plan:x.plan,punto:x.punto,qty:x.qty,saldo:x.saldo,
-      emit:h.EMITIDA||x.emit,notif:h.NOTIFICADA||x.notif,retiro:h.RETIRADA||x.retiro,recib:h.RECIBIDA||x.ultRec,inf:h.INFORME||'',venc:x.venc,histEst:x.estado,obs:x.obs});});
-    el('stamp').textContent='Histórico al '+fmt(reg._meta.corte)+' · bitácora '+((bit&&bit._meta&&bit._meta.generado)||'sin registros aún');}
-  ((sol&&sol.solicitudes)||[]).filter(s=>s.ESTADO!=='ANULADA').forEach(s=>{JSON.parse(s.LUGARES_JSON||'[]').forEach(l=>{const h=ev[s.FOLIO+'|'+s.ENTREGA+'|'+l.punto]||{};
-    out.push({folio:String(s.FOLIO),nota:String(s.NOTA),anio:String(s.ANIO),entrega:String(s.ENTREGA),tipo:s.TIPO,oc:String(s.OC),desc:s.DESCRIPCION,prov:s.PROVEEDOR,plan:s.EMITIDA_POR,punto:l.punto,
-      qty:Number(l.q||0),saldo:h.RECIBIDA?0:Number(l.q||0),emit:h.EMITIDA||String(s.TS_SERVIDOR).slice(0,10),notif:h.NOTIFICADA||'',retiro:h.RETIRADA||'',recib:h.RECIBIDA||'',inf:h.INFORME||'',venc:'',histEst:'',obs:''});});});
-  out.forEach(x=>{
-    if(x.retiro){const fin=x.recib||hoy();x.dias=Math.round((new Date(fin)-new Date(x.retiro))/864e5);x.venc=x.venc||new Date(new Date(x.retiro).getTime()+30*864e5).toISOString().slice(0,10);}
-    else{x.dias=null;x.atraso=x.venc&&x.venc<hoy()&&!(x.saldo<=0)&&x.histEst!=='RECIBIDA'?Math.round((new Date(hoy())-new Date(x.venc))/864e5):null;}
-    x.est=(x.saldo<=0||x.histEst==='RECIBIDA')?'recibida':(x.venc&&x.venc<hoy())?'vencida':x.retiro?'plazo':x.notif?'retirar':'notificar';});
+  const out=segLineas(reg,sol,bit,hoy());   // reloj.js: mismo cálculo que el correo diario
+  if(reg)el('stamp').textContent='Histórico al '+fmt(reg._meta.corte)+' · bitácora '+((bit&&bit._meta&&bit._meta.generado)||'sin registros aún');
   L=out;
   [...new Set(L.map(x=>x.punto))].sort((a,b)=>nomP(a).localeCompare(nomP(b),'es')).forEach(p=>el('fPunto').insertAdjacentHTML('beforeend',`<option value="${p}">${nomP(p)}</option>`));
   pintar();
@@ -143,12 +135,13 @@ async function cargar(){
 const ESTN={recibida:['Recibida','ok'],vencida:['Vencida','rj'],plazo:['En plazo','az'],retirar:['Falta el retiro','am'],notificar:['Falta avisar','am']};
 function base(){const q=el('q').value.trim().toUpperCase(),t=el('fTipo').value,p=el('fPunto').value,a=el('fAnio').value;
   return L.filter(x=>(!t||x.tipo===t)&&(!p||x.punto===p)&&(!a||x.anio===a)&&(!q||(x.folio+' '+x.oc+' '+x.desc+' '+x.prov+' '+x.plan+' '+nomP(x.punto)).toUpperCase().includes(q)));}
-const enF=(x,f)=>f==='abiertas'?x.est!=='recibida':f==='adelantos'?(x.tipo==='ADELANTO'&&x.est!=='recibida'):f==='recibidas'?x.est==='recibida':f==='plazo'?x.est==='plazo':f==='vencidas'?x.est==='vencida':f==='retirar'?x.est==='retirar':x.est==='notificar';
+const pasoInt=x=>(x.etapas||[]).filter(e=>e.hito!=='RECIBIDA');
+const enF=(x,f)=>f==='detenidas'?pasoInt(x).some(e=>e.sem==='rj'):f==='abiertas'?x.est!=='recibida':f==='adelantos'?(x.tipo==='ADELANTO'&&x.est!=='recibida'):f==='recibidas'?x.est==='recibida':f==='plazo'?x.est==='plazo':f==='vencidas'?x.est==='vencida':f==='retirar'?x.est==='retirar':x.est==='notificar';
 function pintar(){
   const B=base();
   el('kp').innerHTML=KP.map(([k,l,s,c])=>`<button class="kc ${c} ${F===k?'on':''}" data-k="${k}"><span class="l">${l}</span><span class="v">${n0(B.filter(x=>enF(x,k)).length)}</span><span class="s">${s}</span></button>`).join('');
   el('kp').querySelectorAll('button').forEach(b=>b.onclick=()=>{F=b.dataset.k;pintar();});
-  const R=B.filter(x=>enF(x,F)).sort((a,b)=>{const g=x=>SORT.k==='dias'?(x.dias??x.atraso??-1e9):(x[SORT.k]??-1e9);const va=g(a),vb=g(b);return (va>vb?1:va<vb?-1:0)*SORT.d;});
+  const R=B.filter(x=>enF(x,F)).sort((a,b)=>{const g=x=>SORT.k==='dias'?(x.dias??x.atraso??-1e9):SORT.k==='etapa'?Math.max(-1e9,...pasoInt(x).map(e=>e.dias==null?-1e9:e.dias-e.plazo)):(x[SORT.k]??-1e9);const va=g(a),vb=g(b);return (va>vb?1:va<vb?-1:0)*SORT.d;});
   el('cnt').textContent=n0(R.length)+' líneas'+(R.length>600?' · se muestran las primeras 600; use la búsqueda o descargue el Excel':'');
   el('vt').textContent=TIT[F]||'Solicitudes de entrega';
   el('tb').innerHTML=R.slice(0,600).map((x,i)=>{const e=ESTN[x.est];
@@ -161,6 +154,7 @@ function pintar(){
       <td class="mono">${x.oc||'—'}</td><td>${nomP(x.punto)}</td>
       <td class="num">${n0(x.qty)}${x.saldo>0&&x.saldo<x.qty?`<span class="l2">faltan ${n0(x.saldo)}</span>`:''}</td>
       <td><div class="fch"><i>Emitida</i><span>${fmt(x.emit)||'—'}</span><i>Avisado</i><span>${fmt(x.notif)||'—'}</span><i>Retirada</i><span>${fmt(x.retiro)||'—'}</span></div></td>
+      <td>${pasoInt(x).map(p=>`<span class="pill ${p.sem}" title="Plazo de ${p.plazo} días desde ${fmt(p.desde)||'—'}">${p.nombre} · ${p.dias==null?'sin fecha':p.dias>p.plazo?'pasado por '+(p.dias-p.plazo)+' d':'día '+p.dias+' de '+p.plazo}</span><span class="l2">${p.unidad}</span>`).join('')||'<span class="nota">—</span>'}</td>
       <td>${reloj}</td><td><span class="pill ${e[1]}">${e[0]}</span></td>
       <td><div class="ac">${acc?`<button class="bx p" data-i="${L.indexOf(x)}" data-h="${acc}">${acc==='NOTIFICADA'?'Avisar al proveedor':acc==='RETIRADA'?'Registrar el retiro':'Registrar el informe'}</button>`:''}${qr}</div></td></tr>`;}).join('');
   el('tb').querySelectorAll('button').forEach(b=>b.onclick=()=>abrir(L[+b.dataset.i],b.dataset.h));
@@ -196,14 +190,14 @@ if(USR)F=BANDEJA[USR.unidad]||F;
 verSes();
 function aviso(m,err){const t=el('toast');t.textContent=m;t.className=err?'e':'';t.hidden=false;clearTimeout(aviso.t);aviso.t=setTimeout(()=>t.hidden=true,err?8000:3500);}
 function aplicar(x,h,f){if(h==='NOTIFICADA')x.notif=f;if(h==='RETIRADA')x.retiro=f;if(h==='INFORME')x.inf=f;
-  x.est=x.est==='notificar'&&h==='NOTIFICADA'?'retirar':x.est==='retirar'&&h==='RETIRADA'?'plazo':x.est;if(x.retiro){x.dias=Math.round((new Date(hoy())-new Date(x.retiro))/864e5);}}
+  x.est=x.est==='notificar'&&h==='NOTIFICADA'?'retirar':x.est==='retirar'&&h==='RETIRADA'?'plazo':x.est;if(x.retiro){x.dias=Math.round((new Date(hoy())-new Date(x.retiro))/864e5);}x.etapas=segEtapas(x,hoy());}
 el('dSi').onclick=async()=>{const b=el('dSi');
   if(!USR){const pin=el('dP').value.trim();b.disabled=true;el('dM').className='msg';el('dM').textContent='Verificando la clave…';
     try{const r=await post('regLogin',{pin});if(!r.success)throw new Error(r.error);USR={...r,pin,exp:Date.now()+12*36e5};try{localStorage.setItem(SES_K,JSON.stringify(USR))}catch(e){}verSes();}
     catch(e){el('dM').className='msg e';el('dM').textContent=e.message||'No se pudo verificar la clave.';b.disabled=false;return;}
     b.disabled=false;}
   if(!(USR.hitos||[]).includes(CUR.h)){el('dM').className='msg e';el('dM').textContent='Su unidad ('+USR.unidad+') no registra este hito.';return;}
-  const {x,h}=CUR, f=el('dF').value, antes={notif:x.notif,retiro:x.retiro,inf:x.inf,est:x.est,dias:x.dias};
+  const {x,h}=CUR, f=el('dF').value, antes={notif:x.notif,retiro:x.retiro,inf:x.inf,est:x.est,dias:x.dias,etapas:x.etapas};
   aplicar(x,h,f);el('dlg').close();pintar();aviso('Registrado. Enviando a SEGUIRE…');
   let r;try{r=await post('regHito',{pin:USR.pin,hito:h,folio:x.folio,entrega:x.entrega,oc:x.oc,punto:x.punto,fecha:f,obs:el('dO').value,canal:'PANEL',idCliente:'P'+Date.now()});}
   catch(e){r={success:false,error:'Sin conexión. Vuelva a registrarlo cuando tenga señal'};}
@@ -212,15 +206,17 @@ el('dSi').onclick=async()=>{const b=el('dSi');
   if(/clave|inactivo/i.test(r.error||'')){USR=null;try{localStorage.removeItem(SES_K)}catch(e){}verSes();}};
 async function excel(rows,nombre){
   const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Solicitudes');
-  ws.mergeCells('A1:N1');ws.getCell('A1').value='CAJA DE SEGURO SOCIAL · DIRECCIÓN NACIONAL DE LOGÍSTICA';ws.getCell('A1').font={bold:true,size:13,color:{argb:'FF0C447C'}};
-  ws.mergeCells('A2:N2');ws.getCell('A2').value='SEGUIRE · Control y Seguimiento · '+nombre+' · '+fmt(hoy());ws.getCell('A2').font={bold:true,size:11};
-  const H=['Solicitud','Entrega','Tipo','Orden de compra','Producto','Proveedor','Planificador','Lugar de entrega','Cantidad','Saldo','Emitida','Notificada','Retirada','Días de reloj','Estado'];
+  ws.mergeCells('A1:S1');ws.getCell('A1').value='CAJA DE SEGURO SOCIAL · DIRECCIÓN NACIONAL DE LOGÍSTICA';ws.getCell('A1').font={bold:true,size:13,color:{argb:'FF0C447C'}};
+  ws.mergeCells('A2:S2');ws.getCell('A2').value='SEGUIRE · Control y Seguimiento · '+nombre+' · '+fmt(hoy());ws.getCell('A2').font={bold:true,size:11};
+  const H=['Solicitud','Entrega','Tipo','Orden de compra','Producto','Proveedor','Planificador','Lugar de entrega','Cantidad','Saldo','Emitida','Notificada','Retirada','Paso en curso','Días en el paso','Plazo del paso','Responde','Días de reloj','Estado'];
   ws.addRow([]);const hr=ws.addRow(H);hr.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF0C447C'}};c.alignment={wrapText:true,vertical:'middle'}});
-  rows.forEach(x=>ws.addRow([x.folio,x.entrega,x.tipo==='ADELANTO'?'Nota de adelanto':'Solicitud',x.oc,x.desc,x.prov,x.plan||'No indicado',nomP(x.punto),x.qty,x.saldo,fmt(x.emit),fmt(x.notif),fmt(x.retiro),x.dias??(x.atraso!=null?x.atraso+' tarde':''),ESTN[x.est][0]]));
-  [14,8,14,14,42,30,20,16,11,11,11,11,11,10,13].forEach((w,i)=>ws.getColumn(i+1).width=w);ws.views=[{state:'frozen',ySplit:4}];ws.autoFilter={from:'A4',to:'O4'};
+  rows.forEach(x=>ws.addRow([x.folio,x.entrega,x.tipo==='ADELANTO'?'Nota de adelanto':'Solicitud',x.oc,x.desc,x.prov,x.plan||'No indicado',nomP(x.punto),x.qty,x.saldo,fmt(x.emit),fmt(x.notif),fmt(x.retiro),...(p=>p?[p.nombre,p.dias??'',p.plazo,p.unidad]:['','','',''])(pasoInt(x).sort((a,b)=>(b.dias-b.plazo)-(a.dias-a.plazo))[0]),x.dias??(x.atraso!=null?x.atraso+' tarde':''),ESTN[x.est][0]]));
+  [14,8,14,14,42,30,20,16,11,11,11,11,11,22,10,10,24,10,13].forEach((w,i)=>ws.getColumn(i+1).width=w);ws.views=[{state:'frozen',ySplit:4}];ws.autoFilter={from:'A4',to:'S4'};
   const buf=await wb.xlsx.writeBuffer(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf]));a.download='SEGUIRE Control y Seguimiento '+nombre+' '+hoy()+'.xlsx';a.click();}
 el('xF').onclick=()=>excel(base().filter(x=>enF(x,F)),'vista filtrada');
 el('xT').onclick=()=>excel(L,'completo');
+function pintarCalc(){el('calcT').innerHTML='<p class="nota">Cada paso tiene un plazo en días calendario que empieza el día en que se registró el paso anterior. El color de la etiqueta: <span class="pill ok">verde</span> hasta 70 % del plazo, <span class="pill am">ámbar</span> de 70 % al plazo y <span class="pill rj">rojo</span> pasado el plazo. Los plazos propuestos se revisan con cada unidad en su capacitación.</p><div class="tw"><table><thead><tr><th>Paso</th><th>Plazo</th><th>Empieza con</th><th>Lo registra</th><th>De dónde sale</th></tr></thead><tbody>'
+  +Object.entries(SEG_PLAZOS).map(([k,p])=>`<tr><td><b>${SEG_NOMBRE[k]}</b></td><td class="num">${p[0]} días</td><td>${({EMITIDA:'la emisión',NOTIFICADA:'el aviso al proveedor',RETIRADA:'el retiro',RECIBIDA:'la recepción'})[p[1]]}</td><td>${p[2]}</td><td>${p[3]}</td></tr>`).join('')+'</tbody></table></div>';}
 cargar();
 </script>
 </body>
