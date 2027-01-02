@@ -29,6 +29,8 @@ function segDias(a, b) {
   if (!a || !b) return null;
   return Math.round((new Date(String(b).slice(0, 10) + 'T00:00:00') - new Date(String(a).slice(0, 10) + 'T00:00:00')) / 864e5);
 }
+/* fechas del histórico: alguna viene como 2026/10/05 */
+function segF(v) { if (!v) return ''; var t = String(v).slice(0, 10); return /^\d{4}\/\d{2}\/\d{2}$/.test(t) ? t.replace(/\//g, '-') : t; }
 function segMasDias(a, n) { var d = new Date(String(a).slice(0, 10) + 'T00:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
 /* semáforo del reloj: verde por debajo de 70 % del plazo, ámbar hasta el plazo, rojo pasado el plazo */
 function segSemaforo(dias, plazo) { if (dias == null) return 'gr'; var p = dias / plazo; return p > 1 ? 'rj' : p >= 0.7 ? 'am' : 'ok'; }
@@ -48,8 +50,8 @@ function segLineas(reg, sol, bit, hoy) {
       var folio = /^\d/.test(String(x.nota || '')) ? (x.nota + '-' + (x.anio || '2026')) : '', ent = x.entrega == null ? '' : String(x.entrega);
       var h = ev[folio + '|' + ent + '|' + x.punto] || {};
       out.push({ folio: folio, nota: x.nota, anio: String(x.anio || '2026'), entrega: ent, tipo: x.tipo, oc: x.oc, desc: x.desc, prov: x.prov, plan: x.plan, punto: x.punto,
-        qty: x.qty, saldo: x.saldo, emit: h.EMITIDA || x.emit, notif: h.NOTIFICADA || x.notif, retiro: h.RETIRADA || x.retiro, recib: h.RECIBIDA || x.ultRec,
-        partida: h.PARTIDA || '', sap: h.ENTRADA_SAP || '', inf: h.INFORME || '', venc: x.venc, histEst: x.estado, obs: x.obs, nuevo: false });
+        qty: x.qty, saldo: x.saldo, emit: h.EMITIDA || segF(x.emit), notif: h.NOTIFICADA || segF(x.notif), retiro: h.RETIRADA || segF(x.retiro), recib: h.RECIBIDA || segF(x.ultRec),
+        partida: h.PARTIDA || '', sap: h.ENTRADA_SAP || '', inf: h.INFORME || '', venc: segF(x.venc), histEst: x.estado, obs: x.obs, nuevo: false });
     });
   }
   ((sol && sol.solicitudes) || []).forEach(function (s) {

@@ -40,6 +40,8 @@ function segDias(a, b) {
   if (!a || !b) return null;
   return Math.round((new Date(String(b).slice(0, 10) + 'T00:00:00') - new Date(String(a).slice(0, 10) + 'T00:00:00')) / 864e5);
 }
+/* fechas del histórico: alguna viene como 2026/10/05 */
+function segF(v) { if (!v) return ''; var t = String(v).slice(0, 10); return /^\d{4}\/\d{2}\/\d{2}$/.test(t) ? t.replace(/\//g, '-') : t; }
 function segMasDias(a, n) { var d = new Date(String(a).slice(0, 10) + 'T00:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
 /* semáforo del reloj: verde por debajo de 70 % del plazo, ámbar hasta el plazo, rojo pasado el plazo */
 function segSemaforo(dias, plazo) { if (dias == null) return 'gr'; var p = dias / plazo; return p > 1 ? 'rj' : p >= 0.7 ? 'am' : 'ok'; }
@@ -59,8 +61,8 @@ function segLineas(reg, sol, bit, hoy) {
       var folio = /^\d/.test(String(x.nota || '')) ? (x.nota + '-' + (x.anio || '2026')) : '', ent = x.entrega == null ? '' : String(x.entrega);
       var h = ev[folio + '|' + ent + '|' + x.punto] || {};
       out.push({ folio: folio, nota: x.nota, anio: String(x.anio || '2026'), entrega: ent, tipo: x.tipo, oc: x.oc, desc: x.desc, prov: x.prov, plan: x.plan, punto: x.punto,
-        qty: x.qty, saldo: x.saldo, emit: h.EMITIDA || x.emit, notif: h.NOTIFICADA || x.notif, retiro: h.RETIRADA || x.retiro, recib: h.RECIBIDA || x.ultRec,
-        partida: h.PARTIDA || '', sap: h.ENTRADA_SAP || '', inf: h.INFORME || '', venc: x.venc, histEst: x.estado, obs: x.obs, nuevo: false });
+        qty: x.qty, saldo: x.saldo, emit: h.EMITIDA || segF(x.emit), notif: h.NOTIFICADA || segF(x.notif), retiro: h.RETIRADA || segF(x.retiro), recib: h.RECIBIDA || segF(x.ultRec),
+        partida: h.PARTIDA || '', sap: h.ENTRADA_SAP || '', inf: h.INFORME || '', venc: segF(x.venc), histEst: x.estado, obs: x.obs, nuevo: false });
     });
   }
   ((sol && sol.solicitudes) || []).forEach(function (s) {
@@ -143,6 +145,10 @@ var SEG_CD = {
   PROP_PREVIO: 'SEG_CORREO_PREVIO',
   HORA: 7,                                  // 7:00 a. m. de Panamá, lunes a viernes
   TOPE: 12,                                 // filas por correo; el Excel lleva todo
+  /* Rezago 2026: líneas del histórico que ya venían atrasadas antes de SEGUIRE. No llenan el correo
+     de cada día: van en su propia hoja del Excel y se recuerdan los lunes, hasta depurarlas una vez. */
+  REZAGO_INTERNO: 30,                       // paso interno de 2026 pasado por más de 30 días
+  REZAGO_VENCIDA: 7,                        // entrega de 2026 vencida hace más de 7 días
   BASE: 'https://torrecontrolcss.org/seguire/',
   LOGO: 'https://raw.githubusercontent.com/TorredeControlCSS/SIGUELO/main/icons/icon-192.png',
   UNIDADES: ['Control y Seguimiento', 'Análisis y Control Presupuestario', 'Kardex', 'Estadística y Proyección de Gestión'],
@@ -239,7 +245,8 @@ function segPendientesPorUnidad_() {
     (x.etapas || []).forEach(function (e) {
       var r = segResponsable(e); if (!U[r]) return;
       if (e.sem === 'ok') return;   // en verde no se avisa
-      U[r].push({ x: x, e: e, pasado: e.vencida ? (e.atraso || 0) : (e.dias == null ? 0 : e.dias - e.plazo) });
+      var pas = e.vencida ? (e.atraso || 0) : (e.dias == null ? 0 : e.dias - e.plazo);
+      U[r].push({ x: x, e: e, pasado: pas, rezago: !x.nuevo && pas > (e.vencida ? SEG_CD.REZAGO_VENCIDA : SEG_CD.REZAGO_INTERNO) });
     });
   });
   Object.keys(U).forEach(function (u) { U[u].sort(function (a, b) { return b.pasado - a.pasado; }); });
@@ -253,9 +260,11 @@ function segFecha_(f) { if (!f) return '—'; var p = String(f).slice(0, 10).spl
 var SEG_LUGARES = {};   // se llena con data/lugares.json
 function segLugar_(p) { if (!p || /SIN/i.test(p)) return 'Lugar no indicado'; return SEG_LUGARES[p] || ({ CDPA: 'CEDIS Panamá', CDCH: 'CEDIS Chiriquí', CDDI: 'CEDIS Divisa' })[p] || ('UE ' + p); }
 function segCifras_(items) {
-  var rj = 0, am = 0; items.forEach(function (it) { if (it.e.sem === 'rj') rj++; else am++; });
-  return { total: items.length, rj: rj, am: am };
+  var rj = 0, am = 0, rz = 0;
+  items.forEach(function (it) { if (it.rezago) rz++; else if (it.e.sem === 'rj') rj++; else am++; });
+  return { total: rj + am, rj: rj, am: am, rz: rz };
 }
+function segFolio_(x) { return x.folio || 'Sin número de nota'; }
 
 function segCorreoHtml_(unidad, items, hoy, prev, prueba, dst) {
   var e = segrEsc_, nf = segrNf_, k = segCifras_(items);
@@ -283,31 +292,34 @@ function segCorreoHtml_(unidad, items, hoy, prev, prueba, dst) {
       '<td style="vertical-align:middle;padding-bottom:8px"><div style="font-size:15px;font-weight:bold;color:#1E5A9E">Caja de Seguro Social</div><div style="font-size:12px;color:#555">Dirección Nacional de Logística · Torre de Control</div></td>' +
       '<td style="text-align:right;vertical-align:middle;padding-bottom:8px;font-size:11px;color:#666">Corte del<br><b>' + segFecha_(hoy) + '</b></td></tr></table>' +
     '<div style="font-size:18px;font-weight:bold;color:#1E5A9E;margin-bottom:2px">SEGUIRE · lo que le toca hoy a ' + e(unidad) + '</div>' +
-    '<div style="font-size:12.5px;color:#444;margin-bottom:10px;line-height:1.45">' + e(SEG_CD.QUE[unidad] || '') + ' Cada paso tiene un plazo en días calendario que empieza el día en que se registró el paso anterior. Aquí van solo los que están en ámbar (70 % del plazo o más) o pasados de plazo.</div>' +
+    '<div style="font-size:12.5px;color:#444;margin-bottom:10px;line-height:1.45">' + e(SEG_CD.QUE[unidad] || '') + ' Cada paso tiene un plazo en días calendario que empieza el día en que se registró el paso anterior. Aquí van solo los que están en ámbar (70 % del plazo o más) o pasados de plazo.' +
+      ' Lo que ya venía atrasado de 2026 (pasos internos con más de ' + SEG_CD.REZAGO_INTERNO + ' días de atraso y entregas vencidas hace más de ' + SEG_CD.REZAGO_VENCIDA + ' días) va aparte, en la hoja «Rezago 2026».</div>' +
     '<table role="presentation" width="100%" style="border-collapse:collapse;table-layout:fixed"><tr>' +
       kpi('Pasados de plazo', nf(k.rj), 'pasos que ya debieron registrarse', k.rj ? 'rj' : 'ok', 'rj') +
       kpi('Por vencer', nf(k.am), 'en ámbar: a punto de pasar su plazo', k.am ? 'am' : 'ok', 'am') +
-      kpi('Total en este correo', nf(k.total), 'la lista completa va en el Excel adjunto', 'n', 'total') +
+      kpi('Rezago 2026', nf(k.rz), 'venían atrasadas de 2026: hoja «Rezago 2026» del Excel', k.rz ? 'n' : 'ok', 'rz') +
     '</tr></table>';
 
-  var filas = items.slice(0, SEG_CD.TOPE).map(function (it, i) {
+  var dia = items.filter(function (it) { return !it.rezago; });
+  var filas = dia.slice(0, SEG_CD.TOPE).map(function (it, i) {
     var x = it.x, p = it.e;
     var reloj = p.vencida ? chip((it.pasado > 0 ? 'vencida hace ' + nf(it.pasado) + ' d' : 'vencida'), 'rj')
       : p.dias > p.plazo ? chip('pasado por ' + nf(p.dias - p.plazo) + ' d', 'rj') : chip('día ' + p.dias + ' de ' + p.plazo, 'am');
     var url = SEG_CD.BASE + 'q.html?s=' + encodeURIComponent(x.folio) + '&e=' + encodeURIComponent(x.entrega) + '&oc=' + encodeURIComponent(x.oc || '');
     return '<tr style="background:' + (i % 2 ? '#F8FAFC' : '#fff') + '">' +
-      td('<b style="font-family:Consolas,monospace;white-space:nowrap">' + e(x.folio || '—') + '</b><br><span style="color:#666">entrega ' + e(x.entrega || '—') + '</span>') +
+      td('<b style="font-family:Consolas,monospace;white-space:nowrap">' + e(segFolio_(x)) + '</b><br><span style="color:#666">entrega ' + e(x.entrega || '—') + '</span>') +
       td(e(String(x.desc || '').slice(0, 70)) + '<br><span style="color:#666">' + e(x.prov || '') + '</span>') +
       td(e(segLugar_(x.punto))) +
       td('<b>' + e(p.nombre) + '</b><br><span style="color:#666">' + (p.vencida ? 'venció el ' + segFecha_(x.venc) : 'desde ' + segFecha_(p.desde) + ' · plazo ' + p.plazo + ' d') + '</span>') +
       td(reloj, 'center') +
       td(x.folio ? '<a href="' + url + '" style="color:#1E5A9E;font-weight:bold">Abrir</a>' : '', 'center') + '</tr>';
   });
-  html += '<div style="font-size:14px;font-weight:bold;color:#0C447C;margin:16px 0 6px">Primero lo más atrasado</div>' +
-    '<table style="border-collapse:collapse;width:100%"><tr>' + th('Solicitud') + th('Producto y proveedor') + th('Lugar') + th('Paso') + th('Reloj', 'center') + th('', 'center') + '</tr>' + filas.join('') + '</table>';
-  if (items.length > SEG_CD.TOPE)
-    html += '<div style="background:#FFE9A8;color:#5C4400;border-radius:6px;padding:8px 11px;margin-top:6px;font-size:12.5px;font-weight:bold">Aquí se muestran ' + SEG_CD.TOPE + ' de ' + nf(items.length) +
-      '. Abra el Excel adjunto para ver y trabajar la lista completa de ' + nf(items.length) + '.</div>';
+  var cinta = function (t) { return '<div style="background:#FFE9A8;color:#5C4400;border-radius:6px;padding:8px 11px;margin-top:6px;font-size:12.5px;font-weight:bold">' + t + '</div>'; };
+  html += '<div style="font-size:14px;font-weight:bold;color:#0C447C;margin:16px 0 6px">Lo de hoy, primero lo más atrasado</div>';
+  html += dia.length ? '<table style="border-collapse:collapse;width:100%"><tr>' + th('Solicitud') + th('Producto y proveedor') + th('Lugar') + th('Paso') + th('Reloj', 'center') + th('', 'center') + '</tr>' + filas.join('') + '</table>'
+    : '<div style="background:#E1F5EE;color:#0F6E56;border-radius:6px;padding:8px 11px;font-size:12.5px">Hoy no hay pasos nuevos en ámbar ni pasados de plazo.</div>';
+  if (dia.length > SEG_CD.TOPE) html += cinta('Aquí se muestran ' + SEG_CD.TOPE + ' de ' + nf(dia.length) + '. Abra el Excel adjunto, hoja «Del día», para ver y trabajar la lista completa de ' + nf(dia.length) + '.');
+  if (k.rz) html += cinta('Además hay ' + nf(k.rz) + ' líneas de rezago 2026 en la hoja «Rezago 2026» del Excel. Se revisan una sola vez: registre el paso que falte o, si ya no aplica, avise a la Torre de Control para cerrarla. Este recordatorio sale los lunes.');
   html += '<div style="margin-top:14px;font-size:12.5px"><a href="' + SEG_CD.BASE + 'control.html" style="color:#1E5A9E;font-weight:bold">Abrir el panel de Control y Seguimiento</a> · registre cada paso con su clave de SIGUELO (los 4 últimos dígitos de su cédula).</div>' +
     '<div style="font-size:11px;color:#666;margin-top:10px;border-top:1px solid #E5EAF0;padding-top:6px">Cómo se calcula: días calendario entre el paso anterior registrado en la bitácora única de SEGUIRE y hoy, contra el plazo del paso (hoja REG_PLAZOS, el mismo que muestra el panel en «Cómo se calcula el reloj de cada paso»). ' +
     'Verde hasta 70 % del plazo, ámbar de 70 % al plazo, rojo pasado el plazo. Torre de Control · DINALOG.</div></div>';
@@ -318,20 +330,30 @@ function segCorreoHtml_(unidad, items, hoy, prev, prueba, dst) {
 function segCorreoExcel_(unidad, items, hoy) {
   var tmp = SpreadsheetApp.create('SEGUIRE_tmp_' + Date.now());
   try {
-    var sh = tmp.getSheets()[0]; sh.setName('Pendientes');
     var H = ['Solicitud', 'Entrega', 'Orden de compra', 'Producto', 'Proveedor', 'Planificador', 'Lugar', 'Paso', 'Desde', 'Plazo (días)', 'Días en el paso', 'Pasado por (días)', 'Semáforo', 'Enlace'];
-    sh.getRange(1, 1).setValue('CAJA DE SEGURO SOCIAL · DIRECCIÓN NACIONAL DE LOGÍSTICA').setFontWeight('bold').setFontColor('#0C447C').setFontSize(13);
-    sh.getRange(2, 1).setValue('SEGUIRE · ' + unidad + ' · pendientes al ' + segFecha_(hoy)).setFontWeight('bold');
-    sh.getRange(4, 1, 1, H.length).setValues([H]).setFontWeight('bold').setFontColor('#FFFFFF').setBackground('#0C447C').setWrap(true);
-    var filas = items.map(function (it) {
-      var x = it.x, p = it.e;
-      return [x.folio, x.entrega, x.oc || '', x.desc || '', x.prov || '', x.plan || '', segLugar_(x.punto), p.nombre, p.vencida ? 'venció ' + segFecha_(x.venc) : segFecha_(p.desde), p.plazo,
-        p.dias == null ? '' : p.dias, it.pasado > 0 ? it.pasado : 0, p.sem === 'rj' ? 'Pasado de plazo' : 'Por vencer',
-        x.folio ? SEG_CD.BASE + 'q.html?s=' + encodeURIComponent(x.folio) + '&e=' + encodeURIComponent(x.entrega) + '&oc=' + encodeURIComponent(x.oc || '') : ''];
-    });
-    if (filas.length) sh.getRange(5, 1, filas.length, H.length).setValues(filas);
-    [14, 8, 14, 44, 30, 20, 18, 22, 11, 10, 10, 10, 15, 40].forEach(function (w, i) { sh.setColumnWidth(i + 1, w * 7); });
-    sh.setFrozenRows(4);
+    var hoja = function (sh, nombre, lista, nota) {
+      sh.setName(nombre);
+      sh.getRange(1, 1).setValue('CAJA DE SEGURO SOCIAL · DIRECCIÓN NACIONAL DE LOGÍSTICA').setFontWeight('bold').setFontColor('#0C447C').setFontSize(13);
+      sh.getRange(2, 1).setValue('SEGUIRE · ' + unidad + ' · ' + nota + ' · ' + segFecha_(hoy)).setFontWeight('bold');
+      sh.getRange(4, 1, 1, H.length).setValues([H]).setFontWeight('bold').setFontColor('#FFFFFF').setBackground('#0C447C').setWrap(true);
+      var filas = lista.map(function (it) {
+        var x = it.x, p = it.e;
+        return [segFolio_(x), x.entrega || '', x.oc || '', String(x.desc || '').replace(/\s+/g, ' ').trim(), x.prov || '', x.plan || '', segLugar_(x.punto), p.nombre,
+          p.vencida ? 'venció ' + segFecha_(x.venc) : segFecha_(p.desde), p.plazo, p.dias == null ? '' : p.dias, it.pasado > 0 ? it.pasado : 0,
+          it.rezago ? 'Rezago 2026' : p.sem === 'rj' ? 'Pasado de plazo' : 'Por vencer',
+          x.folio ? SEG_CD.BASE + 'q.html?s=' + encodeURIComponent(x.folio) + '&e=' + encodeURIComponent(x.entrega) + '&oc=' + encodeURIComponent(x.oc || '') : ''];
+      });
+      if (filas.length) {
+        sh.getRange(5, 1, filas.length, 3).setNumberFormat('@');   // folio, entrega y orden como texto
+        sh.getRange(5, 9, filas.length, 1).setNumberFormat('@');
+        sh.getRange(5, 1, filas.length, H.length).setValues(filas);
+      } else sh.getRange(5, 1).setValue('Sin líneas.');
+      [14, 8, 14, 44, 30, 20, 18, 22, 16, 10, 10, 10, 15, 40].forEach(function (w, i) { sh.setColumnWidth(i + 1, w * 7); });
+      sh.setFrozenRows(4);
+    };
+    hoja(tmp.getSheets()[0], 'Del día', items.filter(function (it) { return !it.rezago; }), 'pasos en ámbar o pasados de plazo');
+    var rz = items.filter(function (it) { return it.rezago; });
+    if (rz.length) hoja(tmp.insertSheet(), 'Rezago 2026', rz, 'rezago 2026 por depurar una vez');
     SpreadsheetApp.flush();
     var blob = UrlFetchApp.fetch('https://docs.google.com/spreadsheets/d/' + tmp.getId() + '/export?format=xlsx',
       { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true }).getBlob();
@@ -348,18 +370,19 @@ function segCorreoDiario_(prueba) {
   var log = [], cifras = {};
   SEG_CD.UNIDADES.forEach(function (u) {
     var items = P.U[u]; cifras[u] = segCifras_(items);
-    if (!items.length) { log.push(u + ': sin pendientes, no se envía.'); return; }
+    var lunes = Utilities.formatDate(new Date(), 'America/Panama', 'u') === '1';
+    if (!cifras[u].total && !(cifras[u].rz && (lunes || prueba))) { log.push(u + ': sin pendientes del día' + (cifras[u].rz ? ' (rezago ' + cifras[u].rz + ', se recuerda el lunes)' : '') + ', no se envía.'); return; }
     var dst = D[u];
     if (!prueba && !dst.para.length) { log.push(u + ': sin destinatario PARA en ' + SEG_CD.HOJA_DEST + ', no se envía.'); return; }
     var k = cifras[u];
     correoEnviar_({
       to: prueba ? yo : dst.para.join(','), cc: prueba ? '' : dst.cc.join(','),
-      subject: (prueba ? '[PRUEBA] ' : '') + 'SEGUIRE · ' + u + ' · ' + k.rj + ' pasados de plazo y ' + k.am + ' por vencer · ' + segFecha_(P.hoy),
+      subject: (prueba ? '[PRUEBA] ' : '') + 'SEGUIRE · ' + u + ' · ' + k.rj + ' pasados de plazo y ' + k.am + ' por vencer' + (k.rz ? ' · rezago 2026: ' + k.rz : '') + ' · ' + segFecha_(P.hoy),
       htmlBody: segCorreoHtml_(u, items, P.hoy, prev[u], prueba, dst),
       attachments: [segCorreoExcel_(u, items, P.hoy)],
       name: 'Torre de Control - CSS'
     });
-    log.push(u + ': ' + k.total + ' pasos (' + k.rj + ' pasados, ' + k.am + ' por vencer) → ' + (prueba ? yo + ' (prueba)' : dst.para.join(', ')));
+    log.push(u + ': ' + k.total + ' del día (' + k.rj + ' pasados, ' + k.am + ' por vencer), rezago ' + k.rz + ' → ' + (prueba ? yo + ' (prueba)' : dst.para.join(', ')));
   });
   if (!prueba) props.setProperty(SEG_CD.PROP_PREVIO, JSON.stringify(cifras));
   segPublicarPlazos_();
